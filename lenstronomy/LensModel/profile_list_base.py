@@ -443,6 +443,10 @@ def lens_class(
         )
 
         return CurvedArcTanDiff(**profile_kwargs)
+    elif lens_type == "DCEPLP":
+            from lenstronomy.LensModel.Profiles.dceplp import DCEPLP
+    
+            return DCEPLP(**profile_kwargs)
     elif lens_type == "DIPOLE":
         from lenstronomy.LensModel.Profiles.dipole import Dipole
 
