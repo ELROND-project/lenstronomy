@@ -116,13 +116,14 @@ class LensModelExtensions(object):
 
                 rotation_angle = np.arctan(v[1] / v[0]) - np.pi / 2
                 grid_x, grid_y = util.rotate(grid_x_0, grid_y_0, rotation_angle)
-
+                x_ = np.array(grid_x, dtype=float)
                 if axis_ratio == 0:
                     sort = np.argsort(_w)
                     q = _w[sort[0]] / _w[sort[1]]
-                    grid_r = np.hypot(grid_x, grid_y / q).ravel()
+                    y_ = np.array(grid_y / q, dtype=float)
                 else:
-                    grid_r = np.hypot(grid_x, grid_y / axis_ratio).ravel()
+                    y_ = np.array(grid_y / axis_ratio, dtype=float)
+                grid_r = np.hypot(x_, y_).ravel()
 
             flux_array = np.zeros_like(grid_x_0)
             step = step_size * grid_radius_arcsec
@@ -240,12 +241,12 @@ class LensModelExtensions(object):
         """
 
         mag_finite = np.zeros_like(x_pos)
-        deltaPix = float(window_size) / grid_number
+        delta_pix = float(window_size) / grid_number
         from lenstronomy.LightModel.Profiles.gaussian import Gaussian
 
         quasar = Gaussian()
         x_grid, y_grid = util.make_grid(
-            numPix=grid_number, deltapix=deltaPix, subgrid_res=1
+            num_pix=grid_number, delta_pix=delta_pix, subgrid_res=1
         )
 
         if polar_grid is True:
@@ -272,7 +273,7 @@ class LensModelExtensions(object):
             I_image = quasar.function(
                 betax, betay, 1.0, source_sigma, center_x, center_y
             )
-            mag_finite[i] = np.sum(I_image) * deltaPix**2
+            mag_finite[i] = np.sum(I_image) * delta_pix**2
         return mag_finite
 
     def zoom_source(
@@ -296,7 +297,7 @@ class LensModelExtensions(object):
         :param shape: string, shape of source, supports 'GAUSSIAN' and 'TORUS
         :return: 2d numpy array
         """
-        deltaPix = float(window_size) / grid_number
+        delta_pix = float(window_size) / grid_number
         if shape == "GAUSSIAN":
             from lenstronomy.LightModel.Profiles.gaussian import Gaussian
 
@@ -308,7 +309,7 @@ class LensModelExtensions(object):
                 "shape %s not valid for finite magnification computation!" % shape
             )
         x_grid, y_grid = util.make_grid(
-            numPix=grid_number, deltapix=deltaPix, subgrid_res=1
+            num_pix=grid_number, delta_pix=delta_pix, subgrid_res=1
         )
         center_x, center_y = self._lensModel.ray_shooting(x_pos, y_pos, kwargs_lens)
         betax, betay = self._lensModel.ray_shooting(
@@ -337,9 +338,9 @@ class LensModelExtensions(object):
         :param center_y: float, center of the window to compute critical curves and caustics
         :return: list of positions representing coordinates of the critical curve (in RA and DEC)
         """
-        numPix = int(compute_window / start_scale)
+        num_pix = int(compute_window / start_scale)
         x_grid_init, y_grid_init = util.make_grid(
-            numPix, deltapix=start_scale, subgrid_res=1
+            num_pix, delta_pix=start_scale, subgrid_res=1
         )
         x_grid_init += center_x
         y_grid_init += center_y
@@ -352,8 +353,8 @@ class LensModelExtensions(object):
         ra_crit_list = []
         dec_crit_list = []
         # iterate through original triangles and return ra_crit, dec_crit list
-        for i in range(numPix - 1):
-            for j in range(numPix - 1):
+        for i in range(num_pix - 1):
+            for j in range(num_pix - 1):
                 edge1 = [x_grid_init[i, j], y_grid_init[i, j], mag_init[i, j]]
                 edge2 = [
                     x_grid_init[i + 1, j + 1],
@@ -488,7 +489,7 @@ class LensModelExtensions(object):
         if num_pix % 2 == 1:
             num_pix += 1
         x_grid_high_res, y_grid_high_res = util.make_grid(
-            num_pix, deltapix=grid_scale, subgrid_res=1
+            num_pix, delta_pix=grid_scale, subgrid_res=1
         )
         x_grid_high_res += center_x
         y_grid_high_res += center_y
@@ -531,24 +532,33 @@ class LensModelExtensions(object):
         :param kwargs_lens: lens model keyword arguments
         :return: radial stretch, tangential stretch
         """
+
         f_xx, f_xy, f_yx, f_yy = self._lensModel.hessian(x, y, kwargs_lens, diff=diff)
         if isinstance(x, int) or isinstance(x, float):
             A = np.array([[1 - f_xx, f_xy], [f_yx, 1 - f_yy]])
             w, v = np.linalg.eig(A)
-            v11, v12, v21, v22 = v[0, 0], v[0, 1], v[1, 0], v[1, 1]
-            w1, w2 = w[0], w[1]
+            v11, v12, v21, v22 = (
+                np.real(v[0, 0]),
+                np.real(v[0, 1]),
+                np.real(v[1, 0]),
+                np.real(v[1, 1]),
+            )
+            w1, w2 = np.real(w[0]), np.real(w[1])
         else:
+            len_x = len(np.atleast_1d(x))
             w1, w2, v11, v12, v21, v22 = (
-                np.empty(len(x), dtype=float),
-                np.empty(len(x), dtype=float),
+                np.empty(len_x, dtype=float),
+                np.empty(len_x, dtype=float),
                 np.empty_like(x),
                 np.empty_like(x),
                 np.empty_like(x),
                 np.empty_like(x),
             )
-            for i in range(len(x)):
+            for i in range(len_x):
                 A = np.array([[1 - f_xx[i], f_xy[i]], [f_yx[i], 1 - f_yy[i]]])
                 w, v = np.linalg.eig(A)
+                w = np.real(w)
+                v = np.real(v)
                 w1[i], w2[i] = w[0], w[1]
                 v11[i], v12[i], v21[i], v22[i] = v[0, 0], v[0, 1], v[1, 0], v[1, 1]
         return w1, w2, v11, v12, v21, v22

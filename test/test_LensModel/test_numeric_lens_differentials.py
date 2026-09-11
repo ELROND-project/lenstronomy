@@ -42,7 +42,7 @@ class TestNumerics(object):
         npt.assert_almost_equal(output_num, output, decimal=5)
 
     def test_differentials(self):
-        x, y = util.make_grid(numPix=10, deltapix=0.5)
+        x, y = util.make_grid(num_pix=10, delta_pix=0.5)
         f_xx, f_xy, f_yx, f_yy = self.lensModel.hessian(x, y, self.kwargs)
         f_xx_num, f_xy_num, f_yx_num, f_yy_num = self.lensModel.hessian(
             x, y, self.kwargs, diff=0.00001
@@ -86,8 +86,10 @@ class TestNumericsProfile(object):
     ):
         x = np.linspace(start=0.1, stop=5.5, num=10)
         y = np.zeros_like(x)
-
-        lensModel = LensModel(lens_model)
+        if isinstance(lens_model, list):
+            lensModel = LensModel(lens_model)
+        else:
+            lensModel = lens_model
         f_xx, f_xy, f_yx, f_yy = lensModel.hessian(x, y, [kwargs])
         f_xx_num, f_xy_num, f_yx_num, f_yy_num = lensModel.hessian(
             x, y, [kwargs], diff=diff
@@ -107,7 +109,6 @@ class TestNumericsProfile(object):
         y = np.linspace(start=0.1, stop=5.5, num=10)
         x = np.zeros_like(y)
 
-        lensModel = LensModel(lens_model)
         f_xx, f_xy, f_yx, f_yy = lensModel.hessian(x, y, [kwargs])
         f_xx_num, f_xy_num, f_yx_num, f_yy_num = lensModel.hessian(
             x, y, [kwargs], diff=diff
@@ -191,7 +192,14 @@ class TestNumericsProfile(object):
         self.assert_differentials(lens_model, kwargs)
 
     def test_hessian(self):
-        kwargs = {"f_xx": 0.1, "f_yy": -0.1, "f_xy": 0.1, "f_yx": 0.1}
+        kwargs = {
+            "f_xx": 0.1,
+            "f_yy": -0.1,
+            "f_xy": 0.1,
+            "f_yx": 0.1,
+            "ra_0": 10,
+            "dec_0": 10,
+        }
         lens_model = ["HESSIAN"]
         self.assert_differentials(lens_model, kwargs)
 
@@ -434,6 +442,22 @@ class TestNumericsProfile(object):
         lens_model = ["NIE_POTENTIAL"]
         self.assert_differentials(lens_model, kwargs)
 
+    def test_shift(self):
+        kwargs = {"alpha_x": 1, "alpha_y": -1}
+        lens_model = ["SHIFT"]
+        self.assert_differentials(lens_model, kwargs)
+
+    def test_perturber_model(self):
+
+        lensModel = LensModel(
+            lens_model_list=["PERTURBER"],
+            profile_kwargs_list=[{"profile": "SIS", "ra_0": 10, "dec_0": 10}],
+        )
+        kwargs_sis = {"theta_E": 1, "center_x": 0, "center_y": 0}
+        self.assert_differentials(
+            lens_model=lensModel, kwargs=kwargs_sis, potential=True
+        )
+
     def test_multipole(self):
         kwargs = {"m": 4, "a_m": 0.05, "phi_m": 0.1, "center_x": 0.0, "center_y": 0.0}
         lens_model = ["MULTIPOLE"]
@@ -466,8 +490,9 @@ class TestNumericsProfile(object):
         kwargs = {
             "m": 4,
             "a_m": 0.05,
-            "phi_m": 0.1,
+            "varphi_m": 0.1,
             "q": 0.6,
+            "phi_ref": np.pi / 13,
             "center_x": 0.01,
             "center_y": 0.5,
         }
@@ -476,8 +501,9 @@ class TestNumericsProfile(object):
         kwargs = {
             "m": 3,
             "a_m": 0.07,
-            "phi_m": 0.2,
+            "varphi_m": 0.2,
             "q": 0.5,
+            "phi_ref": np.pi / 11,
             "center_x": -0.01,
             "center_y": -0.5,
             "r_E": 1.0,
@@ -488,8 +514,9 @@ class TestNumericsProfile(object):
         kwargs = {
             "m": 1,
             "a_m": 0.1,
-            "phi_m": 0.3,
+            "varphi_m": 0.3,
             "q": 0.5,
+            "phi_ref": np.pi / 7,
             "center_x": 0.0,
             "center_y": 0.0,
             "r_E": 1.0,
@@ -859,4 +886,79 @@ class TestNumericsProfile(object):
             "center_x": 0.0,
             "center_y": 0.0,
         }
+        self.assert_differentials(lens_model, kwargs, diff=2e-3, decimal=1)
+
+    def test_bpl(self):
+
+        kwargs = {
+            "b": 2.5,
+            "a": 2.1,
+            "a_c": 0.9,
+            "r_c": 2.5,
+            "e1": 0.1,
+            "e2": 0.2,
+            "center_x": 0.0,
+            "center_y": 0.0,
+            "target_precision": 1e-5,
+            "maxiter": 2000,
+        }
+        lens_model = ["BPL"]
+        self.assert_differentials(lens_model, kwargs, diff=2e-3, decimal=1)
+
+        kwargs = {
+            "b": 1.2,
+            "a": 1.1,
+            "a_c": 2.1,
+            "r_c": 0.4,
+            "e1": 0.2,
+            "e2": 0.1,
+            "center_x": 0.0,
+            "center_y": 0.0,
+            "target_precision": 1e-5,
+            "maxiter": 2000,
+        }
+        lens_model = ["BPL"]
+        self.assert_differentials(lens_model, kwargs, diff=2e-3, decimal=1)
+
+        kwargs = {
+            "b": 1.2,
+            "a": 1.1,
+            "a_c": 2.1,
+            "r_c": 0.4,
+            "e1": 0.2,
+            "e2": 0.1,
+            "center_x": 0.0,
+            "center_y": 0.0,
+            "target_precision": 1e-5,
+            "maxiter": 1000,
+        }
+        lens_model = ["BPL"]
+        self.assert_differentials(lens_model, kwargs, diff=1e-6, decimal=3)
+
+        kwargs = {
+            "b": 2.5,
+            "a": 2.1,
+            "a_c": 0.9,
+            "r_c": 2.5,
+            "e1": 0.1,
+            "e2": 0.2,
+            "center_x": 0.0,
+            "center_y": 0.0,
+            "target_precision": 1e-12,
+            "maxiter": 4000,
+        }
+        lens_model = ["BPL"]
+        self.assert_differentials(lens_model, kwargs, diff=1e-6, decimal=3)
+
+        kwargs = {
+            "b": 2.5,
+            "a": 2.1,
+            "a_c": 0.9,
+            "r_c": 2.5,
+            "e1": 0.1,
+            "e2": 0.2,
+            "center_x": 0.0,
+            "center_y": 0.0,
+        }
+        lens_model = ["BPL"]
         self.assert_differentials(lens_model, kwargs, diff=2e-3, decimal=1)

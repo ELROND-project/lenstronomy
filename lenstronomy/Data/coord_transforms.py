@@ -18,13 +18,62 @@ class Coordinates(object):
         :param ra_at_xy_0: ra coordinate at pixel (0,0)
         :param dec_at_xy_0: dec coordinate at pixel (0,0)
         """
-        self._Mpix2a = transform_pix2angle
-        self._Ma2pix = linalg.inv(self._Mpix2a)
+        self._transform_pix2angle = transform_pix2angle
         self._ra_at_xy_0 = ra_at_xy_0
         self._dec_at_xy_0 = dec_at_xy_0
+        self._transform_pix2angle_ref = transform_pix2angle
+        self._ra_at_xy_0_ref = ra_at_xy_0
+        self._dec_at_xy_0_ref = dec_at_xy_0
+        self._ra_shift = 0
+        self._dec_shift = 0
+        self._phi_rot = 0
+        self._transform_angle2pix = linalg.inv(self._transform_pix2angle)
         self._x_at_radec_0, self._y_at_radec_0 = util.map_coord2pix(
-            -self._ra_at_xy_0, -self._dec_at_xy_0, 0, 0, self._Ma2pix
+            -self._ra_at_xy_0, -self._dec_at_xy_0, 0, 0, self._transform_angle2pix
         )
+
+    def update_coord_transform(self, ra_shift=None, dec_shift=None, phi_rot=None):
+        """Updates the coordinate centers and rotation.
+
+        :param ra_shift: shift of RA coordinates in pixel grid
+        :type ra_shift: float or None
+        :param dec_shift: shift in DEC coordinates in pixel grid
+        :type dec_shift: float or None
+        :param phi_rot: rotation angle applied to coordinate grid around ra_at_xy_0,
+            dec_at_xy_0 [radian]
+        :type phi_rot: float or None
+        :return: new Coordinate() class and pixel grid
+        """
+
+        if ra_shift is None and dec_shift is None and phi_rot is None:
+            return False
+        else:
+            updated = False
+            if phi_rot is not None and phi_rot != self._phi_rot:
+                cos_phi, sin_phi = np.cos(phi_rot), np.sin(phi_rot)
+                rot_matrix = np.array([[cos_phi, -sin_phi], [sin_phi, cos_phi]])
+                transform_pix2angle_rot = np.dot(
+                    self._transform_pix2angle_ref, rot_matrix
+                )
+                self._transform_pix2angle = transform_pix2angle_rot
+                self._phi_rot = phi_rot
+                updated = True
+            if ra_shift is not None and ra_shift != self._ra_shift:
+                ra_at_xy_0 = self._ra_at_xy_0_ref + ra_shift
+                self._ra_at_xy_0 = ra_at_xy_0
+                self._ra_shift = ra_shift
+                updated = True
+            if dec_shift is not None and dec_shift != self._dec_shift:
+                dec_at_xy_0 = self._dec_at_xy_0_ref + dec_shift
+                self._dec_at_xy_0 = dec_at_xy_0
+                self._dec_shift = dec_shift
+                updated = True
+        if updated:
+            self._transform_angle2pix = linalg.inv(self._transform_pix2angle)
+            self._x_at_radec_0, self._y_at_radec_0 = util.map_coord2pix(
+                -self._ra_at_xy_0, -self._dec_at_xy_0, 0, 0, self._transform_angle2pix
+            )
+        return updated
 
     @property
     def transform_angle2pix(self):
@@ -32,7 +81,7 @@ class Coordinates(object):
 
         :return: transformation matrix from angular to pixel coordinates
         """
-        return self._Ma2pix
+        return self._transform_angle2pix
 
     @property
     def transform_pix2angle(self):
@@ -40,7 +89,7 @@ class Coordinates(object):
 
         :return: transformation matrix from pixel to angular coordinates
         """
-        return self._Mpix2a
+        return self._transform_pix2angle
 
     @property
     def xy_at_radec_0(self):
@@ -68,7 +117,7 @@ class Coordinates(object):
         """
 
         return util.map_coord2pix(
-            ra, dec, self._x_at_radec_0, self._y_at_radec_0, self._Ma2pix
+            ra, dec, self._x_at_radec_0, self._y_at_radec_0, self._transform_angle2pix
         )
 
     def map_pix2coord(self, x, y):
@@ -81,7 +130,7 @@ class Coordinates(object):
         :return: relative (RA, DEC) coordinates of the system
         """
         return util.map_coord2pix(
-            x, y, self._ra_at_xy_0, self._dec_at_xy_0, self._Mpix2a
+            x, y, self._ra_at_xy_0, self._dec_at_xy_0, self._transform_pix2angle
         )
 
     @property
@@ -90,7 +139,7 @@ class Coordinates(object):
 
         :return: area [arcsec^2]
         """
-        return np.abs(linalg.det(self._Mpix2a))
+        return np.abs(linalg.det(self._transform_pix2angle))
 
     @property
     def pixel_width(self):
@@ -108,10 +157,10 @@ class Coordinates(object):
         :return: 2d arrays with coordinates in RA/DEC with ra_coord[y-axis, x-axis]
         """
         ra_coords, dec_coords = util.grid_from_coordinate_transform(
-            nx, ny, self._Mpix2a, self._ra_at_xy_0, self._dec_at_xy_0
+            nx, ny, self._transform_pix2angle, self._ra_at_xy_0, self._dec_at_xy_0
         )
-        ra_coords = util.array2image(ra_coords, nx, ny)  # new
-        dec_coords = util.array2image(dec_coords, nx, ny)  # new
+        ra_coords = util.array2image(ra_coords, nx, ny)
+        dec_coords = util.array2image(dec_coords, nx, ny)
         return ra_coords, dec_coords
 
     def shift_coordinate_system(self, x_shift, y_shift, pixel_unit=False):
@@ -136,13 +185,12 @@ class Coordinates(object):
             ra_shift, dec_shift = self.map_pix2coord(x_shift, y_shift)
             ra_shift -= self._ra_at_xy_0
             dec_shift -= self._dec_at_xy_0
-            print(ra_shift, dec_shift, "test")
         else:
             ra_shift, dec_shift = x_shift, y_shift
         self._ra_at_xy_0 += ra_shift
         self._dec_at_xy_0 += dec_shift
         self._x_at_radec_0, self._y_at_radec_0 = util.map_coord2pix(
-            -self._ra_at_xy_0, -self._dec_at_xy_0, 0, 0, self._Ma2pix
+            -self._ra_at_xy_0, -self._dec_at_xy_0, 0, 0, self._transform_angle2pix
         )
 
 
@@ -158,6 +206,6 @@ class Coordinates1D(Coordinates):
         :return: 2d arrays with coordinates in RA/DEC with ra_coord[y-axis, x-axis]
         """
         ra_coords, dec_coords = util.grid_from_coordinate_transform(
-            nx, ny, self._Mpix2a, self._ra_at_xy_0, self._dec_at_xy_0
+            nx, ny, self._transform_pix2angle, self._ra_at_xy_0, self._dec_at_xy_0
         )
         return ra_coords, dec_coords

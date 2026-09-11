@@ -64,8 +64,8 @@ class TestSolver4Point(object):
         lensEquationSolver = LensEquationSolver(lensModel)
         sourcePos_x = 0.1
         sourcePos_y = -0.1
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         gamma = 1.9
         phi_G, q = 0.5, 0.8
         e1, e2 = param_util.phi_q2_ellipticity(phi_G, q)
@@ -80,13 +80,13 @@ class TestSolver4Point(object):
             },
             {"theta_E": 0.1, "center_x": 0.5, "center_y": 0},
         ]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         phi_G, q = 1.5, 0.9
         e1, e2 = param_util.phi_q2_ellipticity(phi_G, q)
@@ -161,8 +161,8 @@ class TestSolver4Point(object):
 
         sourcePos_x = 0.1
         sourcePos_y = -0.1
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         gamma = 1.9
         phi_G, q = 0.5, 0.8
         e1, e2 = param_util.phi_q2_ellipticity(phi_G, q)
@@ -176,13 +176,13 @@ class TestSolver4Point(object):
                 "center_y": -0.1,
             }
         ]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         phi_G, q = 1.5, 0.9
         e1, e2 = param_util.phi_q2_ellipticity(phi_G, q)
@@ -233,8 +233,8 @@ class TestSolver4Point(object):
         lensEquationSolver = LensEquationSolver(lensModel)
         sourcePos_x = 0.1
         sourcePos_y = -0.1
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         Rs = 4.0
         phi_G, q = 0.5, 0.8
         e1, e2 = param_util.phi_q2_ellipticity(phi_G, q)
@@ -249,13 +249,13 @@ class TestSolver4Point(object):
             },
             {"theta_E": 1, "center_x": 0, "center_y": 0},
         ]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         phi_G, q = 1.5, 0.9
         e1, e2 = param_util.phi_q2_ellipticity(phi_G, q)
@@ -296,8 +296,8 @@ class TestSolver4Point(object):
         lensEquationSolver = LensEquationSolver(lensModel)
         sourcePos_x = 0.1
         sourcePos_y = -0.0
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         coeffs = np.array([0, 0.1, 0.1, 0, 0, -0.1])
         kwargs_lens = [
             {"beta": 1.0, "coeffs": coeffs, "center_x": 0.0, "center_y": 0.0},
@@ -310,13 +310,13 @@ class TestSolver4Point(object):
                 "center_y": 0,
             },
         ]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, y_pos)
         kwargs_lens_init = [
@@ -345,8 +345,8 @@ class TestSolver4Point(object):
         lensEquationSolver = LensEquationSolver(lensModel)
         sourcePos_x = 0.1
         sourcePos_y = -0.1
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         gamma = 1.9
         gamma_ext = 0.05
         psi_ext = 0.4
@@ -362,13 +362,13 @@ class TestSolver4Point(object):
             },
             {"gamma_ext": gamma_ext, "psi_ext": psi_ext},
         ]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         e1_new, e2_new = param_util.shear_polar2cartesian(
             phi=0.0, gamma=gamma_ext + 0.1
@@ -391,13 +391,13 @@ class TestSolver4Point(object):
         assert accuracy < 10 ** (-10)
         x_source, y_source = lensModel.ray_shooting(x_pos, y_pos, kwargs_lens_new)
         x_source, y_source = np.mean(x_source), np.mean(y_source)
-        x_pos_new, y_pos_new = lensEquationSolver.findBrightImage(
+        x_pos_new, y_pos_new = lensEquationSolver.find_bright_image(
             x_source,
             y_source,
             kwargs_lens_new,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, x_pos_new)
         x_pos = np.sort(x_pos)
@@ -415,8 +415,8 @@ class TestSolver4Point(object):
         lensEquationSolver = LensEquationSolver(lensModel)
         sourcePos_x = 0.1
         sourcePos_y = -0.1
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         gamma = 1.96
         e1, e2 = -0.01, -0.01
         psi_ext, gamma_ext = param_util.shear_cartesian2polar(e1, e2)
@@ -433,13 +433,13 @@ class TestSolver4Point(object):
             "e2": -0.03,
         }
         kwargs_lens = [kwargs_spemd, kwargs_shear]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         kwargs_lens_init = [
             {
@@ -459,13 +459,13 @@ class TestSolver4Point(object):
         assert accuracy < 10 ** (-10)
         x_source, y_source = lensModel.ray_shooting(x_pos, y_pos, kwargs_lens_new)
         x_source, y_source = np.mean(x_source), np.mean(y_source)
-        x_pos_new, y_pos_new = lensEquationSolver.findBrightImage(
+        x_pos_new, y_pos_new = lensEquationSolver.find_bright_image(
             x_source,
             y_source,
             kwargs_lens_new,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, x_pos_new)
         x_pos = np.sort(x_pos)
@@ -489,8 +489,8 @@ class TestSolver4Point(object):
         lensEquationSolver = LensEquationSolver(lensModel)
         sourcePos_x = 0.0
         sourcePos_y = 0.1
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         gamma = 1.98
         e1, e2 = -0.04, -0.01
         gamma_ext = np.sqrt(e1**2 + e2**2)
@@ -508,13 +508,13 @@ class TestSolver4Point(object):
         }  # parameters of the deflector lens model
 
         kwargs_lens = [kwargs_spemd, kwargs_shear]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, y_pos, "test positions")
         kwargs_lens_init = [
@@ -535,13 +535,13 @@ class TestSolver4Point(object):
         assert accuracy < 10 ** (-10)
         x_source, y_source = lensModel.ray_shooting(x_pos, y_pos, kwargs_lens_new)
         x_source, y_source = np.mean(x_source), np.mean(y_source)
-        x_pos_new, y_pos_new = lensEquationSolver.findBrightImage(
+        x_pos_new, y_pos_new = lensEquationSolver.find_bright_image(
             x_source,
             y_source,
             kwargs_lens_new,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, x_pos_new)
         x_pos = np.sort(x_pos)
@@ -571,8 +571,8 @@ class TestSolver4Point(object):
         lensEquationSolver = LensEquationSolver(lensModel)
         sourcePos_x = 0.0
         sourcePos_y = 0.1
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         gamma = 1.98
         gamma1, gamma2 = -0.04, -0.01
 
@@ -590,13 +590,13 @@ class TestSolver4Point(object):
         }  # parameters of the deflector lens model
 
         kwargs_lens = [kwargs_spemd, kwargs_shear]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, y_pos, "test positions")
 
@@ -623,13 +623,13 @@ class TestSolver4Point(object):
         assert accuracy < 10 ** (-10)
         x_source, y_source = lensModel.ray_shooting(x_pos, y_pos, kwargs_lens_new)
         x_source, y_source = np.mean(x_source), np.mean(y_source)
-        x_pos_new, y_pos_new = lensEquationSolver.findBrightImage(
+        x_pos_new, y_pos_new = lensEquationSolver.find_bright_image(
             x_source,
             y_source,
             kwargs_lens_new,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, x_pos_new)
         x_pos = np.sort(x_pos)
@@ -664,8 +664,8 @@ class TestSolver4Point(object):
         lensEquationSolver = LensEquationSolver(lensModel)
         sourcePos_x = 0.01
         sourcePos_y = -0.01
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         gamma = 1.96
         gamma1, gamma2 = 0.01, 0.01
         kwargs_shear = {
@@ -682,13 +682,13 @@ class TestSolver4Point(object):
         }
         kwargs_sis = {"theta_E": 0.1, "center_x": 1, "center_y": 0}
         kwargs_lens = [kwargs_spemd, kwargs_shear, kwargs_sis]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, y_pos, "test positions")
         kwargs_lens_init = [
@@ -711,13 +711,13 @@ class TestSolver4Point(object):
         assert accuracy < 10 ** (-10)
         x_source, y_source = lensModel.ray_shooting(x_pos, y_pos, kwargs_lens_new)
         x_source, y_source = np.mean(x_source), np.mean(y_source)
-        x_pos_new, y_pos_new = lensEquationSolver.findBrightImage(
+        x_pos_new, y_pos_new = lensEquationSolver.find_bright_image(
             x_source,
             y_source,
             kwargs_lens_new,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, x_pos_new)
         x_pos = np.sort(x_pos)
@@ -749,8 +749,8 @@ class TestSolver4Point(object):
         lensEquationSolver = LensEquationSolver(lensModel)
         sourcePos_x = 0.01
         sourcePos_y = -0.01
-        deltapix = 0.05
-        numPix = 150
+        delta_pix = 0.05
+        num_pix = 150
         gamma = 1.96
         gamma1, gamma2 = 0.01, 0.01
         kwargs_shear = {
@@ -767,13 +767,13 @@ class TestSolver4Point(object):
         }
         kwargs_sis = {"theta_E": 0.1, "center_x": 1, "center_y": 0}
         kwargs_lens = [kwargs_spemd, kwargs_shear, kwargs_sis]
-        x_pos, y_pos = lensEquationSolver.findBrightImage(
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
             sourcePos_x,
             sourcePos_y,
             kwargs_lens,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, y_pos, "test positions")
         kwargs_lens_init = [
@@ -802,13 +802,13 @@ class TestSolver4Point(object):
         assert accuracy < 10 ** (-10)
         x_source, y_source = lensModel.ray_shooting(x_pos, y_pos, kwargs_lens_new)
         x_source, y_source = np.mean(x_source), np.mean(y_source)
-        x_pos_new, y_pos_new = lensEquationSolver.findBrightImage(
+        x_pos_new, y_pos_new = lensEquationSolver.find_bright_image(
             x_source,
             y_source,
             kwargs_lens_new,
             numImages=4,
-            min_distance=deltapix,
-            search_window=numPix * deltapix,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
         )
         print(x_pos, x_pos_new)
         x_pos = np.sort(x_pos)
@@ -871,6 +871,161 @@ class TestSolver4Point(object):
         parameter_module = None
         init_args = (lensModel, solver_type, parameter_module)
         npt.assert_raises(ValueError, solver_init, *init_args)
+
+    def test_solver_bpl(self):
+        lens_model_list = ["BPL"]
+        lensModel = LensModel(lens_model_list)
+        solver = Solver4Point(lensModel)
+        lensEquationSolver = LensEquationSolver(lensModel)
+        sourcePos_x = 0.1
+        sourcePos_y = -0.1
+        delta_pix = 0.05
+        num_pix = 150
+        gamma = 1.9
+        phi_G, q = 0.5, 0.8
+        e1, e2 = param_util.phi_q2_ellipticity(phi_G, q)
+        a = 1.8
+        a_c = 0.9
+        r_c = 0.5
+
+        kwargs_lens = [
+            {
+                "b": 1.0,
+                "a": a,
+                "a_c": a_c,
+                "r_c": r_c,
+                "e1": e1,
+                "e2": e2,
+                "center_x": 0.1,
+                "center_y": -0.1,
+            }
+        ]
+
+        x_pos, y_pos = lensEquationSolver.find_bright_image(
+            sourcePos_x,
+            sourcePos_y,
+            kwargs_lens,
+            numImages=4,
+            min_distance=delta_pix,
+            search_window=num_pix * delta_pix,
+        )
+
+        kwargs_lens_init = [
+            {
+                "b": 1.3,
+                "a": a,
+                "a_c": a_c,
+                "r_c": r_c,
+                "e1": e1,
+                "e2": e2,
+                "center_x": 0.0,
+                "center_y": 0,
+            }
+        ]
+
+        kwargs_lens_new, accuracy = solver.constraint_lensmodel(
+            x_pos, y_pos, kwargs_lens_init
+        )
+
+        npt.assert_almost_equal(kwargs_lens_new[0]["b"], kwargs_lens[0]["b"], decimal=3)
+        npt.assert_almost_equal(
+            kwargs_lens_new[0]["e1"], kwargs_lens[0]["e1"], decimal=3
+        )
+        npt.assert_almost_equal(
+            kwargs_lens_new[0]["e2"], kwargs_lens[0]["e2"], decimal=3
+        )
+        npt.assert_almost_equal(
+            kwargs_lens_new[0]["center_x"], kwargs_lens[0]["center_x"], decimal=3
+        )
+        npt.assert_almost_equal(
+            kwargs_lens_new[0]["center_y"], kwargs_lens[0]["center_y"], decimal=3
+        )
+
+        npt.assert_almost_equal(kwargs_lens_new[0]["b"], 1.0, decimal=3)
+
+        x_source_new, y_source_new = lensModel.ray_shooting(
+            x_pos, y_pos, kwargs_lens_new
+        )
+        dist = np.sqrt(
+            (x_source_new - x_source_new[0]) ** 2
+            + (y_source_new - y_source_new[0]) ** 2
+        )
+        print(dist)
+        assert np.max(dist) < 0.000001
+
+    def test_add_fixed_lens_bpl_branch(self):
+        lensModel = LensModel(["BPL"])
+        solver = Solver4Point(lensModel)
+
+        kwargs_fixed_lens_list = [{}]
+        kwargs_lens_init = [
+            {
+                "b": 1.23,
+                "e1": 0.01,
+                "e2": -0.02,
+                "center_x": 0.1,
+                "center_y": -0.2,
+            }
+        ]
+
+        out = solver.add_fixed_lens(kwargs_fixed_lens_list, kwargs_lens_init)
+
+        npt.assert_almost_equal(out[0]["b"], kwargs_lens_init[0]["b"])
+        npt.assert_almost_equal(out[0]["e1"], kwargs_lens_init[0]["e1"])
+        npt.assert_almost_equal(out[0]["e2"], kwargs_lens_init[0]["e2"])
+        npt.assert_almost_equal(out[0]["center_x"], kwargs_lens_init[0]["center_x"])
+        npt.assert_almost_equal(out[0]["center_y"], kwargs_lens_init[0]["center_y"])
+
+    def test_error_unsupported_first_lens_model(self):
+        lens_model_list = ["SIS"]
+        lensModel = LensModel(lens_model_list)
+        npt.assert_raises(ValueError, Solver4Point, lensModel)
+
+    def test_internal_update_kwargs_unsupported_lens_model_raises(self):
+        lensModel = LensModel(["SPEP"])
+        solver = Solver4Point(lensModel)
+
+        # force an unsupported lens model name to hit the defensive branch
+        solver._lens_mode_list = ["NOT_A_SUPPORTED_MODEL"]
+
+        with pytest.raises(ValueError, match="not supported"):
+            solver._update_kwargs(np.zeros(6), [{}])
+
+    def test_internal_extract_array_unsupported_lens_model_raises(self):
+        lensModel = LensModel(["SPEP"])
+        solver = Solver4Point(lensModel)
+
+        solver._lens_mode_list = ["NOT_A_SUPPORTED_MODEL"]
+
+        with pytest.raises(ValueError, match="not supported"):
+            solver._extract_array([{}])
+
+    def test_add_fixed_lens_shapelets_cart_noop(self):
+        lensModel = LensModel(["SHAPELETS_CART"])
+        solver = Solver4Point(lensModel)
+
+        kwargs_fixed_lens_list = [
+            {"beta": 1.0, "coeffs": np.ones(6), "center_x": 0.0, "center_y": 0.0}
+        ]
+        kwargs_lens_init = [
+            {"beta": 2.0, "coeffs": np.ones(6) * 3, "center_x": 9.0, "center_y": 8.0}
+        ]
+
+        before = kwargs_fixed_lens_list[0].copy()
+        out = solver.add_fixed_lens(kwargs_fixed_lens_list, kwargs_lens_init)
+
+        # should be unchanged for SHAPELETS_CART
+        assert out[0] == before
+
+    def test_add_fixed_lens_invalid_lens_model_raises(self):
+        lensModel = LensModel(["SPEP"])
+        solver = Solver4Point(lensModel)
+
+        # force lens_model to an invalid name for this method
+        solver.lensModel.lens_model_list[0] = "NOT_A_SUPPORTED_MODEL"
+
+        with pytest.raises(ValueError, match="not a valid option"):
+            solver.add_fixed_lens([{}], [{}])
 
 
 if __name__ == "__main__":

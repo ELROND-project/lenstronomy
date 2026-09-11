@@ -5,8 +5,13 @@ __all__ = ["ProfileListBase"]
 
 _SUPPORTED_MODELS = [
     "ARC_PERT",
+<<<<<<< HEAD
     "ARSINH",
     "ARSINH_PARALL" "BLANK_PLANE",
+=======
+    "BLANK_PLANE",
+    "BPL",
+>>>>>>> upstream/main
     "CHAMELEON",
     "CNFW",
     "CNFW_ELLIPSE_POTENTIAL",
@@ -75,10 +80,12 @@ _SUPPORTED_MODELS = [
     "NIE_SIMPLE",
     "PART_GAL",
     "PEMD",
+    "PERTURBER",
     "PJAFFE",
     "PJAFFE_ELLIPSE_POTENTIAL",
     "POINT_MASS",
     "POINT_MASS_PARALL",
+    "POINT_MASS_LOG_SCALED",
     "PSEUDO_DPL",
     "SERSIC",
     "SERSIC_ELLIPSE_GAUSS_DEC",
@@ -342,6 +349,10 @@ def lens_class(
         from lenstronomy.LensModel.Profiles.blank_plane import BlankPlane
 
         return BlankPlane(**profile_kwargs)
+    elif lens_type == "BPL":
+        from lenstronomy.LensModel.Profiles.bpl import BPL
+
+        return BPL(**profile_kwargs)
     elif lens_type == "CHAMELEON":
         from lenstronomy.LensModel.Profiles.chameleon import Chameleon
 
@@ -662,6 +673,10 @@ def lens_class(
         from lenstronomy.LensModel.Profiles.pemd import PEMD
 
         return PEMD(**profile_kwargs)
+    elif lens_type == "PERTURBER":
+        from lenstronomy.LensModel.Profiles.perturber_model import PerturberModel
+
+        return PerturberModel(**profile_kwargs)
     elif lens_type == "PJAFFE":
         from lenstronomy.LensModel.Profiles.pseudo_jaffe import PseudoJaffe
 
@@ -680,6 +695,13 @@ def lens_class(
         from lenstronomy.LensModel.Profiles.point_mass_parall import ParallelPointMass
 
         return ParallelPointMass(**profile_kwargs)
+
+    elif lens_type == "POINT_MASS_LOG_SCALED":
+        from lenstronomy.LensModel.Profiles.point_mass_log_scaled import (
+            PointMassLogScaled,
+        )
+
+        return PointMassLogScaled(**profile_kwargs)
 
     elif lens_type == "PSEUDO_DPL":
         from lenstronomy.LensModel.Profiles.pseudo_double_powerlaw import (
