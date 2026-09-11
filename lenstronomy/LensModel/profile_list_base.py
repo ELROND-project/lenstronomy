@@ -5,13 +5,10 @@ __all__ = ["ProfileListBase"]
 
 _SUPPORTED_MODELS = [
     "ARC_PERT",
-<<<<<<< HEAD
     "ARSINH",
-    "ARSINH_PARALL" "BLANK_PLANE",
-=======
+    "ARSINH_PARALL",
     "BLANK_PLANE",
     "BPL",
->>>>>>> upstream/main
     "CHAMELEON",
     "CNFW",
     "CNFW_ELLIPSE_POTENTIAL",
