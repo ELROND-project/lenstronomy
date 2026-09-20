@@ -57,6 +57,7 @@ class Part_Gal(LensProfileBase):
 
     def __init__(
         self,
+        
         kwargs_lenspart=None,
         compute=False,
         z_lens=None,
@@ -144,11 +145,12 @@ class Part_Gal(LensProfileBase):
             self.lenspart.z_lens, self.lenspart.z_source
         )
 
-        x_scaled, y_scaled = x * Dd_prime / Dd, y * Dd_prime / Dd
+        x_scaled, y_scaled = x * float(Dd_prime/Dd), y *float(Dd_prime / Dd)
         # I believe the bounds should be checked on the unscaled coordinates
         int_map = self.interp_map_bounds(x_scaled, y_scaled, map, map_func)
         scale_map = (Dds_prime / Ds_prime) / (Dds / Ds)
-        int_map_scaled = scale_map * int_map
+        scale_map = float(scale_map) 
+        int_map_scaled = scale_map*int_map
         return int_map_scaled
 
     def interp_map_bounds(self, x, y, map, map_func,_threshold=3):
