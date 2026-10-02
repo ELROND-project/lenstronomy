@@ -8,6 +8,7 @@ __all__ = ["GEP"]
 _supported_ellipticity_models = ['exponential']
 _supported_pointing_angle_models = ['arctan']
 _supported_drift_models = ['linear']
+_supported_radial_models = ['cored_PL']
 
 
 class GEP(LensProfileBase):
@@ -22,18 +23,33 @@ class GEP(LensProfileBase):
     upper_limit_default = {}
 
 
-    def __init__(self, ellipticity_model, pointing_angle_model, drift_model):
-
+    def __init__(self, ellipticity_model, pointing_angle_model, drift_model, radial_model, N_iter=3):
 
         super(GEP, self).__init__()
-
 
         self.ellipticity_model    = ellipticity_model
         self.pointing_angle_model = pointing_angle_model
         self.drift_model          = drift_model
+        self.radial_model         = radial_model
+
+        # number of iterations for numerical determination of the elliptical radius
+        self.N_iter = N_iter
+
+        # define the functions giving ellipticity, pointing angle and central position
+        # as a function of elliptical radius
+        self.ellipticity, self.pointing_angle, self.position = self._set_ellipse_fields()
+
+        #I forgot to include the radial model, perhaps would it be clearer to separate the 3 models
 
 
-        # define the ellipticity as a function of elliptical radius
+    def _set_ellipse_fields(self):
+        """
+        Determines the functions giving the ellipticity, pointing angle, and central position
+        as a function of the elliptical radius of the iso-potential contours.
+        """
+
+        # 1. Ellipticity as a function of elliptical radius
+
         if self.ellipticity_model == 'exponential':
 
             def ellipticity(self, zeta, e_inf, e_0, Dzeta_e):
@@ -48,47 +64,52 @@ class GEP(LensProfileBase):
             raise ValueError(
                 """The ellipticity model {} is not valid.
                 Choose amongst:
-                {}""".format(ellipticity_model, _supported_ellipticity_models))
+                {}""".format(self.ellipticity_model, _supported_ellipticity_models))
 
 
-        # define the pointing angle as a function of elliptical radius
+        # 2. Pointing angle as a function of elliptical radius
+
         if self.pointing_angle_model == 'arctan':
+        
+                    def pointing_angle(self, zeta, phi_0, Dphi, zeta_0, Dzeta_phi):
+                    
+                        phi    = phi_0 + 4 * Dphi / np.pi * np.arctan((zeta - zeta_0) / Dzeta_phi)
+                        phi_z  = 4 * Dphi / np.pi / Dzeta_phi / (1 + (zeta - zeta_0)**2 / Dzeta_phi**2)
+                        phi_zz = - np.pi * (zeta - zeta_0) * phi_z**2 / 2 / Dphi / Dzeta_phi
+                    
+                        return phi, phi_z, phi_zz
+        
+                else:
+                    raise ValueError(
+                        """The pointing-angle model {} is not valid.
+                        Choose amongst:
+                        {}""".format(self.pointing_angle_model, _supported_pointing_angle_models))
 
-            def pointing_angle(self, zeta, phi_0, Dphi, zeta_0, Dzeta_phi):
-            
-                phi    = phi_0 + 4 * Dphi / np.pi * np.arctan((zeta - zeta_0) / Dzeta_phi)
-                phi_z  = 4 * Dphi / np.pi / Dzeta_phi / (1 + (zeta - zeta_0)**2 / Dzeta_phi**2)
-                phi_zz = - np.pi * (zeta - zeta_0) * phi_z**2 / 2 / Dphi / Dzeta_phi
-            
-                return phi, phi_z, phi_zz
 
-        else:
-            raise ValueError(
+        # 3. Position of the centre of the ellipses as a function of elliptical radius
+
+            if self.drift_model == 'linear':
+        
+                def position(self, zeta, center_x, center_y, v_x, v_y):
+        
+                    xc    = center_x + v_x * zeta
+                    xc_z  = v_x
+                    xc_zz = 0
+                            
+                    yc    = center_y + v_y * zeta
+                    yc_z  = v_y
+                    yc_zz = 0
+        
+                    return (xc, yc), (xc_z, yc_z), (xc_zz, yc_zz)
+        
+            else:
+                raise ValueError(
                 """The pointing-angle model {} is not valid.
                 Choose amongst:
-                {}""".format(pointing_angle_model, _supported_pointing_angle_models))
+                {}""".format(self.drift_model, _supported_drift_models))
 
 
-        # define the central position as a function of elliptical radius
-        if self.drift_model == 'linear':
-
-            def position(self, zeta, center_x, center_y, v_x, v_y):
-
-                xc    = center_x + v_x * zeta
-                xc_z  = v_x
-                xc_zz = 0
-                    
-                yc    = center_y + v_y * zeta
-                yc_z  = v_y
-                yc_zz = 0
-
-                return (xc, yc), (xc_z, yc_z), (xc_zz, yc_zz)
-
-        else:
-            raise ValueError(
-            """The pointing-angle model {} is not valid.
-            Choose amongst:
-            {}""".format(drift_model, _supported_drift_models))
+        return ellipticity, pointing_angle, position
 
 
     def elliptical_radius_function(self, x, y, zeta, kwargs_ellipticity, kwargs_pointing_angle, kwargs_drift, second_derivatives=True):
@@ -221,7 +242,46 @@ class GEP(LensProfileBase):
         return F, (F_x, F_y, F_z), (F_xx, F_xy, F_xz, F_yy, F_yz, F_zz)
 
 
-    # I am here at the moment. Still much to be done. I'm wondering about the definitions in the init. To be tested.
+    def find_elliptical_radius(self, x, y, kwargs_ellipticity, kwargs_pointing_angle, kwargs_drift, N_iter=3, second_derivatives=True):
+            """
+            Iteratively solve zeta = F(x, zeta) for zeta.
+            """
+            
+            zeta = (x**2 + y**2)**0.5 # first guess
+            
+            # get zeta iteratively
+            for i in range(N_iter):
+    
+                (F,
+                 (F_x, F_y, F_z),
+                 (F_xx, F_xy, F_xz, F_yy, F_yz, F_zz)
+                 ) = self.elliptical_radius_function(x, y, zeta,
+                                                     kwargs_ellipticity,
+                                                     kwargs_pointing_angle,
+                                                     kwargs_drift,
+                                                     second_derivatives)
+                
+                zeta1 = (F - zeta) / (1 - F_z)
+                zeta2 = F_zz / 2 / (1 - F_z) * zeta1**2
+                zeta += zeta1 + zeta2
+    
+            
+            # gradient of zeta
+            zeta_x = F_x / (1 - F_z)
+            zeta_y = F_y / (1 - F_z)
+    
+            
+            # Hessian of zeta
+            if second_derivatives:
+                zeta_xx = (F_xx + F_xz * zeta_x + F_xz * zeta_x + F_zz * zeta_x * zeta_x) / (1 - F_z)
+                zeta_xy = (F_xy + F_xz * zeta_y + F_yz * zeta_x + F_zz * zeta_x * zeta_y) / (1 - F_z)
+                zeta_yy = (F_yy + F_yz * zeta_y + F_yz * zeta_y + F_zz * zeta_y * zeta_y) / (1 - F_z)
+            else:
+                zeta_xx = zeta_xy = zeta_yy = 0
+    
+            
+            return zeta, (zeta_x, zeta_y), (zeta_xx, zeta_xy, zeta_yy)
+
 
     def function(self, x, y, kwargs_ellipses, kwargs_radial):
         """
