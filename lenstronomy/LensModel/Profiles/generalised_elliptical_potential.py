@@ -8,7 +8,7 @@ __all__ = ["GEP"]
 
 _supported_ellipticity_models = ['linear', 'exponential']
 _supported_pointing_angle_models = ['linear', 'exponential', 'arctan']
-_supported_drift_models = ['linear']
+_supported_position_models = ['linear']
 _supported_radial_profiles = ['power_law', 'cored_power_law']
 
 
@@ -23,13 +23,18 @@ class GEP(LensProfileBase):
     #upper_limit_default = {}
 
 
-    def __init__(self, ellipticity_model, pointing_angle_model, drift_model, radial_potential, N_iter=3):
+    def __init__(self,
+                 ellipticity_model='linear',
+                 pointing_angle_model='linear',
+                 position_model='linear',
+                 radial_potential='power_law',
+                 N_iter=3):
 
         super(GEP, self).__init__()
 
         self.ellipticity_model    = ellipticity_model
         self.pointing_angle_model = pointing_angle_model
-        self.drift_model          = drift_model
+        self.position_model       = position_model
         self.radial_potential     = radial_potential
 
         # number of iterations for numerical determination of the elliptical radius
@@ -43,12 +48,10 @@ class GEP(LensProfileBase):
         self.radial_potential = self._set_radial_potential()
 
         # get the parameter names of these functions
-        self.keys_ellipticity = list(signature(self.ellipticity).parameters.keys())
-        self.keys_pointing_angle = list(signature(self.pointing_angle).parameters.keys())
-        self.keys_position = list(signature(self.position).parameters.keys())
-        self.keys_radial_potential = list(signature(self.radial_potential).parameters.keys())
-
-        self.param_names = self.keys_ellipticity + self.keys_pointing_angle + self.keys_position + self.keys_radial_potential
+        self.param_names = (self.params_ellipticity
+                            + self.params_pointing_angle
+                            + self.params_position
+                            + self.params_radial_potential)
 
 
     def _set_ellipticity(self):
@@ -60,6 +63,7 @@ class GEP(LensProfileBase):
 
         if self.ellipticity_model == 'linear':
 
+            self.params_ellipticity = ['e_0', 'e_z']
             def ellipticity(zeta, e_0, e_z, **other_kwargs):
             
                 e    = e_0 + e_z * zeta
@@ -69,6 +73,7 @@ class GEP(LensProfileBase):
     
         elif self.ellipticity_model == 'exponential':
 
+            self.params_ellipticity = ['e_inf', 'e_0', 'Dzeta_e']
             def ellipticity(zeta, e_inf, e_0, Dzeta_e, **other_kwargs):
 
                 e    = e_inf + (e_0 - e_inf) * np.exp(-zeta / Dzeta_e)
@@ -95,6 +100,7 @@ class GEP(LensProfileBase):
 
         if self.pointing_angle_model == 'linear':
 
+            self.params_pointing_angle = ['phi_0', 'phi_z']
             def pointing_angle(zeta, phi_0, phi_z, **other_kwargs):
 
                 phi    = phi_0 + phi_z * zeta
@@ -104,6 +110,7 @@ class GEP(LensProfileBase):
 
         elif self.pointing_angle_model == 'exponential':
 
+            self.params_pointing_angle = ['phi_inf', 'phi_0', 'Dzeta_phi']
             def pointing_angle(zeta, phi_inf, phi_0, Dzeta_phi, **other_kwargs):
             
                 phi    = phi_inf + (phi_0 - phi_inf) * np.exp(-zeta / Dzeta_phi)
@@ -113,7 +120,8 @@ class GEP(LensProfileBase):
                 return phi, phi_z, phi_zz
         
         elif self.pointing_angle_model == 'arctan':
-        
+
+            self.params_pointing_angle = ['phi_0', 'Dphi', 'zeta_0', 'Dzeta_phi']
             def pointing_angle(zeta, phi_0, Dphi, zeta_0, Dzeta_phi, **other_kwargs):
                     
                 phi    = phi_0 + 4 * Dphi / np.pi * np.arctan((zeta - zeta_0) / Dzeta_phi)
@@ -138,8 +146,9 @@ class GEP(LensProfileBase):
         given when creating this class.
         """
 
-        if self.drift_model == 'linear':
-            
+        if self.position_model == 'linear':
+
+            self.params_position = ['center_x', 'center_y', 'v_x', 'v_y']
             def position(zeta, center_x, center_y, v_x, v_y, **other_kwargs):
             
                 xc    = center_x + v_x * zeta
@@ -156,7 +165,7 @@ class GEP(LensProfileBase):
             raise ValueError(
                 """The drift model {} is not valid.
                 Choose amongst:
-                {}""".format(self.drift_model, _supported_drift_models))
+                {}""".format(self.position_model, _supported_position_models))
 
         return position
 
@@ -169,7 +178,8 @@ class GEP(LensProfileBase):
 
         if self.radial_potential == 'power_law':
 
-            def potential(zeta, theta_E, gamma, **other_kwargs):
+            self.params_radial_potential = ['theta_E', 'gamma']
+            def radial_potential(zeta, theta_E, gamma, **other_kwargs):
             
                 psi    = zeta**(3 - gamma) * theta_E**(gamma-1) / (3 - gamma)
                 psi_z  = zeta**(2 - gamma) * theta_E**(gamma-1)
@@ -178,8 +188,9 @@ class GEP(LensProfileBase):
                 return psi, psi_z, psi_zz
 
         elif self.radial_potential == 'cored_power_law':
-            
-            def potential(zeta, theta_E, theta_core, sharpness, outer_slope, **other_kwargs):
+
+            self.params_radial_potential = ['theta_E', 'theta_core', 'sharpness', 'outer_slope']
+            def radial_potential(zeta, theta_E, theta_core, sharpness, outer_slope, **other_kwargs):
             
                 power = (3 - outer_slope) / sharpness
     
@@ -203,7 +214,7 @@ class GEP(LensProfileBase):
                 Choose amongst:
                 {}""".format(self.radial_potential, _supported_radial_profiles))
 
-        return potential
+        return radial_potential
 
 
     def elliptical_radius_function(self, x, y, zeta, second_derivatives=True, **kwargs):
