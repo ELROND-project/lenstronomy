@@ -6,8 +6,8 @@ from inspect import signature
 
 __all__ = ["GEP"]
 
-_supported_ellipticity_models = ['exponential']
-_supported_pointing_angle_models = ['arctan']
+_supported_ellipticity_models = ['linear', 'exponential']
+_supported_pointing_angle_models = ['linear', 'exponential', 'arctan']
 _supported_drift_models = ['linear']
 _supported_radial_profiles = ['power_law', 'cored_power_law']
 
@@ -58,12 +58,21 @@ class GEP(LensProfileBase):
         given when creating this class.
         """
 
-        if self.ellipticity_model == 'exponential':
+        if self.ellipticity_model == 'linear':
+
+            def ellipticity(zeta, e_0, e_z, **other_kwargs):
+            
+                e    = e_0 + e_z * zeta
+                e_zz = 0
+            
+                return e, e_z, e_zz
+    
+        elif self.ellipticity_model == 'exponential':
 
             def ellipticity(zeta, e_inf, e_0, Dzeta_e, **other_kwargs):
 
                 e    = e_inf + (e_0 - e_inf) * np.exp(-zeta / Dzeta_e)
-                e_z  = - (e_0 - e_inf) / Dzeta_e * np.exp(-zeta / Dzeta_e)
+                e_z  = - (e - e_inf) / Dzeta_e
                 e_zz = - e_z / Dzeta_e
 
                 return e, e_z, e_zz
@@ -84,7 +93,26 @@ class GEP(LensProfileBase):
         given when creating this class.
         """
 
-        if self.pointing_angle_model == 'arctan':
+        if self.pointing_angle_model == 'linear':
+
+            def pointing_angle(zeta, phi_0, phi_z, **other_kwargs):
+
+                phi    = phi_0 + phi_z * zeta
+                phi_zz = 0
+            
+                return phi, phi_z, phi_zz
+
+        elif self.pointing_angle_model == 'exponential':
+
+            def pointing_angle(zeta, phi_inf, phi_0, Dzeta_phi, **other_kwargs):
+            
+                phi    = phi_inf + (phi_0 - phi_inf) * np.exp(-zeta / Dzeta_phi)
+                phi_z  = - (phi - phi_inf) / Dzeta_phi
+                phi_zz = - phi_z / Dzeta_phi
+                        
+                return phi, phi_z, phi_zz
+        
+        elif self.pointing_angle_model == 'arctan':
         
             def pointing_angle(zeta, phi_0, Dphi, zeta_0, Dzeta_phi, **other_kwargs):
                     
