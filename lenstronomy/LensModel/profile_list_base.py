@@ -48,6 +48,7 @@ _SUPPORTED_MODELS = [
     "GAUSSIAN_ELLIPSE_KAPPA",
     "GAUSSIAN_ELLIPSE_POTENTIAL",
     "GAUSSIAN_POTENTIAL",
+    "GEP",
     "GNFW",
     "GNFW_ELLIPSE_GAUSS_DEC",
     "GreenBoschNFW",
@@ -533,6 +534,11 @@ def lens_class(
         from lenstronomy.LensModel.Profiles.gaussian_potential import GaussianPotential
 
         return GaussianPotential(**profile_kwargs)
+
+    elif lens_type == 'GEP':
+        from lenstronomy.LensModel.Profiles.generalised_elliptical_potential import GEP
+        return GEP(**profile_kwargs)
+    
     elif lens_type == "GNFW":
         from lenstronomy.LensModel.Profiles.gnfw import GNFW
 

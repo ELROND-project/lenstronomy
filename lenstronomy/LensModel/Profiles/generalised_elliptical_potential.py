@@ -37,16 +37,18 @@ class GEP(LensProfileBase):
 
         # define the functions giving ellipticity, pointing angle and central position,
         # as well as the radial potential profile, as a function of elliptical radius
-        self.ellipticity,     = self._set_ellipticity()
+        self.ellipticity      = self._set_ellipticity()
         self.pointing_angle   = self._set_pointing_angle()
         self.position         = self._set_position()
         self.radial_potential = self._set_radial_potential()
 
         # get the parameter names of these functions
-        #self.keys_ellipticity = list(signature(self.ellipticity).parameters.keys())
-        #self.keys_pointing_angle = list(signature(self.pointing_angle).parameters.keys())
-        #self.keys_position = list(signature(self.position).parameters.keys())
-        #self.keys_radial_potential = list(signature(self.radial_potential).parameters.keys())
+        self.keys_ellipticity = list(signature(self.ellipticity).parameters.keys())
+        self.keys_pointing_angle = list(signature(self.pointing_angle).parameters.keys())
+        self.keys_position = list(signature(self.position).parameters.keys())
+        self.keys_radial_potential = list(signature(self.radial_potential).parameters.keys())
+
+        self.param_names = self.keys_ellipticity + self.keys_pointing_angle + self.keys_position + self.keys_radial_potential
 
 
     def _set_ellipticity(self):
@@ -319,7 +321,7 @@ class GEP(LensProfileBase):
                 (F,
                  (F_x, F_y, F_z),
                  (F_xx, F_xy, F_xz, F_yy, F_yz, F_zz)
-                 ) = self.elliptical_radius_function(x=x, y=y, second_derivatives=second_derivatives, **kwargs)
+                 ) = self.elliptical_radius_function(x=x, y=y, zeta=zeta, second_derivatives=second_derivatives, **kwargs)
                 
                 zeta1 = (F - zeta) / (1 - F_z)
                 zeta2 = F_zz / 2 / (1 - F_z) * zeta1**2
