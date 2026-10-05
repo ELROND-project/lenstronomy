@@ -47,11 +47,19 @@ class GEP(LensProfileBase):
         self.position         = self._set_position()
         self.radial_potential = self._set_radial_potential()
 
-        # get the parameter names of these functions
+        # get the parameter names and their upper/lower limits
         self.param_names = (self.params_ellipticity
                             + self.params_pointing_angle
                             + self.params_position
                             + self.params_radial_potential)
+        self.lower_limit_default = (self.lower_ellipticity |
+                                    self.lower_pointing_angle |
+                                    self.lower_position |
+                                    self.lower_radial_potential)
+        self.upper_limit_default = (self.upper_ellipticity |
+                                    self.upper_pointing_angle |
+                                    self.upper_position |
+                                    self.upper_radial_potential)
 
 
     def _set_ellipticity(self):
@@ -64,6 +72,8 @@ class GEP(LensProfileBase):
         if self.ellipticity_model == 'linear':
 
             self.params_ellipticity = ['e_0', 'e_z']
+            self.lower_ellipticity = {'e_0': 0.0, 'e_z': -1}
+            self.upper_ellipticity = {'e_0': 0.5, 'e_z': 1}
             def ellipticity(zeta, e_0, e_z, **other_kwargs):
             
                 e    = e_0 + e_z * zeta
@@ -74,6 +84,8 @@ class GEP(LensProfileBase):
         elif self.ellipticity_model == 'exponential':
 
             self.params_ellipticity = ['e_inf', 'e_0', 'Dzeta_e']
+            self.lower_ellipticity = {'e_inf': 0.0, 'e_0': 0.0, 'Dzeta_e': 0.01}
+            self.upper_ellipticity = {'e_inf': 0.5, 'e_0': 0.5, 'Dzeta_e': 100}
             def ellipticity(zeta, e_inf, e_0, Dzeta_e, **other_kwargs):
 
                 e    = e_inf + (e_0 - e_inf) * np.exp(-zeta / Dzeta_e)
@@ -101,6 +113,8 @@ class GEP(LensProfileBase):
         if self.pointing_angle_model == 'linear':
 
             self.params_pointing_angle = ['phi_0', 'phi_z']
+            self.lower_pointing_angle = {'phi_0': -np.pi, 'phi_z': -5}
+            self.upper_pointing_angle = {'phi_0': np.pi, 'phi_z': 5}
             def pointing_angle(zeta, phi_0, phi_z, **other_kwargs):
 
                 phi    = phi_0 + phi_z * zeta
@@ -111,6 +125,8 @@ class GEP(LensProfileBase):
         elif self.pointing_angle_model == 'exponential':
 
             self.params_pointing_angle = ['phi_inf', 'phi_0', 'Dzeta_phi']
+            self.lower_pointing_angle = {'phi_inf': -np.pi, 'phi_0': -np.pi, 'Dzeta_phi': 0.01}
+            self.upper_pointing_angle = {'phi_inf': np.pi, 'phi_0': np.pi, 'Dzeta_phi': 100}
             def pointing_angle(zeta, phi_inf, phi_0, Dzeta_phi, **other_kwargs):
             
                 phi    = phi_inf + (phi_0 - phi_inf) * np.exp(-zeta / Dzeta_phi)
@@ -122,6 +138,8 @@ class GEP(LensProfileBase):
         elif self.pointing_angle_model == 'arctan':
 
             self.params_pointing_angle = ['phi_0', 'Dphi', 'zeta_0', 'Dzeta_phi']
+            self.lower_pointing_angle = {'phi_0': -np.pi, 'Dphi': 0.0, 'zeta_0': -5, 'Dzeta_phi': 0.01}
+            self.upper_pointing_angle = {'phi_0': np.pi, 'Dphi': 2*np.pi, 'zeta_0': 5, 'Dzeta_phi': 100}
             def pointing_angle(zeta, phi_0, Dphi, zeta_0, Dzeta_phi, **other_kwargs):
                     
                 phi    = phi_0 + 4 * Dphi / np.pi * np.arctan((zeta - zeta_0) / Dzeta_phi)
@@ -149,6 +167,8 @@ class GEP(LensProfileBase):
         if self.position_model == 'linear':
 
             self.params_position = ['center_x', 'center_y', 'v_x', 'v_y']
+            self.lower_position = {'center_x': -100, 'center_y':100, 'v_x': -0.5, 'v_y': -0.5}
+            self.upper_position = {'center_x':100, 'center_y':100, 'v_x': 0.5, 'v_y': 0.5}
             def position(zeta, center_x, center_y, v_x, v_y, **other_kwargs):
             
                 xc    = center_x + v_x * zeta
@@ -179,6 +199,8 @@ class GEP(LensProfileBase):
         if self.radial_potential == 'power_law':
 
             self.params_radial_potential = ['theta_E', 'gamma']
+            self.lower_radial_potential = {'theta_E': 0.01, 'gamma': 1.5}
+            self.upper_radial_potential = {'theta_E': 20, 'gamma': 2.5}
             def radial_potential(zeta, theta_E, gamma, **other_kwargs):
             
                 psi    = zeta**(3 - gamma) * theta_E**(gamma-1) / (3 - gamma)
@@ -190,6 +212,8 @@ class GEP(LensProfileBase):
         elif self.radial_potential == 'cored_power_law':
 
             self.params_radial_potential = ['theta_E', 'theta_core', 'sharpness', 'outer_slope']
+            self.lower_radial_potential = {'theta_E': 0.01, 'theta_core': 0.001, 'sharpness': 1,'outer_slope': 1.5}
+            self.upper_radial_potential = {'theta_E': 20, 'theta_core': 10, 'sharpness': 4, 'outer_slope': 2.5}
             def radial_potential(zeta, theta_E, theta_core, sharpness, outer_slope, **other_kwargs):
             
                 power = (3 - outer_slope) / sharpness
