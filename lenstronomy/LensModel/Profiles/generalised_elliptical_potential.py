@@ -2,13 +2,14 @@ __author__ = "pierrefleury"
 
 import numpy as np
 from lenstronomy.LensModel.Profiles.base_profile import LensProfileBase
+from inspect import signature
 
 __all__ = ["GEP"]
 
 _supported_ellipticity_models = ['exponential']
 _supported_pointing_angle_models = ['arctan']
 _supported_drift_models = ['linear']
-_supported_radial_models = ['cored_PL']
+_supported_radial_profiles = ['power_law', 'cored_power_law']
 
 
 class GEP(LensProfileBase):
@@ -16,43 +17,48 @@ class GEP(LensProfileBase):
     Generalised elliptical potential. Docstring to be written.
     """
 
-
     # To be completed?
-    param_names = []
-    lower_limit_default = {}
-    upper_limit_default = {}
+    #param_names = []
+    #lower_limit_default = {}
+    #upper_limit_default = {}
 
 
-    def __init__(self, ellipticity_model, pointing_angle_model, drift_model, radial_model, N_iter=3):
+    def __init__(self, ellipticity_model, pointing_angle_model, drift_model, radial_potential, N_iter=3):
 
         super(GEP, self).__init__()
 
         self.ellipticity_model    = ellipticity_model
         self.pointing_angle_model = pointing_angle_model
         self.drift_model          = drift_model
-        self.radial_model         = radial_model
+        self.radial_potential     = radial_potential
 
         # number of iterations for numerical determination of the elliptical radius
         self.N_iter = N_iter
 
-        # define the functions giving ellipticity, pointing angle and central position
-        # as a function of elliptical radius
-        self.ellipticity, self.pointing_angle, self.position = self._set_ellipse_fields()
+        # define the functions giving ellipticity, pointing angle and central position,
+        # as well as the radial potential profile, as a function of elliptical radius
+        self.ellipticity,     = self._set_ellipticity()
+        self.pointing_angle   = self._set_pointing_angle()
+        self.position         = self._set_position()
+        self.radial_potential = self._set_radial_potential()
 
-        #I forgot to include the radial model, perhaps would it be clearer to separate the 3 models
+        # get the parameter names of these functions
+        #self.keys_ellipticity = list(signature(self.ellipticity).parameters.keys())
+        #self.keys_pointing_angle = list(signature(self.pointing_angle).parameters.keys())
+        #self.keys_position = list(signature(self.position).parameters.keys())
+        #self.keys_radial_potential = list(signature(self.radial_potential).parameters.keys())
 
 
-    def _set_ellipse_fields(self):
+    def _set_ellipticity(self):
         """
-        Determines the functions giving the ellipticity, pointing angle, and central position
-        as a function of the elliptical radius of the iso-potential contours.
+        Defines ellipticity(zeta), which is the ellipicity of the isopotential contours,
+        as a function if their elliptical radius, zeta, from the kwarg 'ellipticity_model'
+        given when creating this class.
         """
-
-        # 1. Ellipticity as a function of elliptical radius
 
         if self.ellipticity_model == 'exponential':
 
-            def ellipticity(self, zeta, e_inf, e_0, Dzeta_e):
+            def ellipticity(zeta, e_inf, e_0, Dzeta_e, **other_kwargs):
 
                 e    = e_inf + (e_0 - e_inf) * np.exp(-zeta / Dzeta_e)
                 e_z  = - (e_0 - e_inf) / Dzeta_e * np.exp(-zeta / Dzeta_e)
@@ -64,55 +70,113 @@ class GEP(LensProfileBase):
             raise ValueError(
                 """The ellipticity model {} is not valid.
                 Choose amongst:
-                {}""".format(self.ellipticity_model, _supported_ellipticity_models))
+                {}""".format(self.ellipticity_model, _supported_ellipticity_models))  
+
+        return ellipticity
 
 
-        # 2. Pointing angle as a function of elliptical radius
+    def _set_pointing_angle(self):
+        """
+        Defines pointing_angle(zeta), i.e. the direction of the semi-major axis of the isopotential contours,
+        as a function if their elliptical radius, zeta, from the kwarg 'pointing_angle_model'
+        given when creating this class.
+        """
 
         if self.pointing_angle_model == 'arctan':
         
-                    def pointing_angle(self, zeta, phi_0, Dphi, zeta_0, Dzeta_phi):
+            def pointing_angle(zeta, phi_0, Dphi, zeta_0, Dzeta_phi, **other_kwargs):
                     
-                        phi    = phi_0 + 4 * Dphi / np.pi * np.arctan((zeta - zeta_0) / Dzeta_phi)
-                        phi_z  = 4 * Dphi / np.pi / Dzeta_phi / (1 + (zeta - zeta_0)**2 / Dzeta_phi**2)
-                        phi_zz = - np.pi * (zeta - zeta_0) * phi_z**2 / 2 / Dphi / Dzeta_phi
+                phi    = phi_0 + 4 * Dphi / np.pi * np.arctan((zeta - zeta_0) / Dzeta_phi)
+                phi_z  = 4 * Dphi / np.pi / Dzeta_phi / (1 + (zeta - zeta_0)**2 / Dzeta_phi**2)
+                phi_zz = - np.pi * (zeta - zeta_0) * phi_z**2 / 2 / Dphi / Dzeta_phi
                     
-                        return phi, phi_z, phi_zz
+                return phi, phi_z, phi_zz
         
-                else:
-                    raise ValueError(
-                        """The pointing-angle model {} is not valid.
-                        Choose amongst:
-                        {}""".format(self.pointing_angle_model, _supported_pointing_angle_models))
+        else:
+            raise ValueError(
+                    """The pointing-angle model {} is not valid.
+                    Choose amongst:
+                    {}""".format(self.pointing_angle_model, _supported_pointing_angle_models))
+
+        return pointing_angle
 
 
-        # 3. Position of the centre of the ellipses as a function of elliptical radius
+    def _set_position(self):
+        """
+        Defines position(zeta), i.e. the coordinates of the centre of isopotential contours,
+        as a function if their elliptical radius, zeta, from the kwarg 'pointing_angle_model'
+        given when creating this class.
+        """
 
-            if self.drift_model == 'linear':
-        
-                def position(self, zeta, center_x, center_y, v_x, v_y):
-        
-                    xc    = center_x + v_x * zeta
-                    xc_z  = v_x
-                    xc_zz = 0
-                            
-                    yc    = center_y + v_y * zeta
-                    yc_z  = v_y
-                    yc_zz = 0
-        
-                    return (xc, yc), (xc_z, yc_z), (xc_zz, yc_zz)
-        
-            else:
-                raise ValueError(
-                """The pointing-angle model {} is not valid.
+        if self.drift_model == 'linear':
+            
+            def position(zeta, center_x, center_y, v_x, v_y, **other_kwargs):
+            
+                xc    = center_x + v_x * zeta
+                xc_z  = v_x
+                xc_zz = 0
+                                
+                yc    = center_y + v_y * zeta
+                yc_z  = v_y
+                yc_zz = 0
+            
+                return (xc, yc), (xc_z, yc_z), (xc_zz, yc_zz)
+            
+        else:
+            raise ValueError(
+                """The drift model {} is not valid.
                 Choose amongst:
                 {}""".format(self.drift_model, _supported_drift_models))
 
+        return position
 
-        return ellipticity, pointing_angle, position
+
+    def _set_radial_potential(self):
+        """
+        Defines potential(zeta), i.e. the lensing potential as a function if their elliptical radius,
+        zeta, from the kwarg 'radial_potential' given when creating this class.
+        """
+
+        if self.radial_potential == 'power_law':
+
+            def potential(zeta, theta_E, gamma, **other_kwargs):
+            
+                psi    = zeta**(3 - gamma) * theta_E**(gamma-1) / (3 - gamma)
+                psi_z  = zeta**(2 - gamma) * theta_E**(gamma-1)
+                psi_zz = zeta**(1 - gamma) * theta_E**(gamma-1) * (2 - gamma)
+    
+                return psi, psi_z, psi_zz
+
+        elif self.radial_potential == 'cored_power_law':
+            
+            def potential(zeta, theta_E, theta_core, sharpness, outer_slope, **other_kwargs):
+            
+                power = (3 - outer_slope) / sharpness
+    
+                # normalisation to ensure that the Einstein radius is theta_E
+                R = theta_core / theta_E
+                psi0 = theta_E**2 / (3 - outer_slope) * R**sharpness * (1 + R**(-sharpness))**(1 - power)
+
+                psi    = psi0 * (1 + (zeta/theta_core)**sharpness)**power
+    
+                psi_z  = theta_E * (zeta/theta_E)**(sharpness-1) * (
+                        (theta_core**sharpness + zeta**sharpness)/(theta_core**sharpness + theta_E**sharpness))**(power - 1)
+    
+                psi_zz = (sharpness - 1 + (3 - outer_slope - sharpness)
+                            * zeta**sharpness / (theta_core**sharpness + zeta**sharpness)) * psi_z / zeta
+
+                return psi, psi_z, psi_zz
+            
+        else:
+            raise ValueError(
+                """The radial potential model {} is not valid.
+                Choose amongst:
+                {}""".format(self.radial_potential, _supported_radial_profiles))
+
+        return potential
 
 
-    def elliptical_radius_function(self, x, y, zeta, kwargs_ellipticity, kwargs_pointing_angle, kwargs_drift, second_derivatives=True):
+    def elliptical_radius_function(self, x, y, zeta, second_derivatives=True, **kwargs):
         """
         Define F such that zeta = F(zeta; x, y)
         Returns F and its first and second derivatives with respect to zeta, x and y
@@ -120,9 +184,9 @@ class GEP(LensProfileBase):
 
         # properties of the ellipse at zeta
 
-        e, e_z, e_zz       = self.ellipticity(zeta, **kwargs_ellipticity)
-        phi, phi_z, phi_zz = self.pointing_angle(zeta, **kwargs_pointing_angle)
-        (xc, yc), (xc_z, yc_z), (xc_zz, yc_zz) = self.position(zeta, **kwargs_drift)
+        e, e_z, e_zz = self.ellipticity(zeta, **kwargs)
+        phi, phi_z, phi_zz = self.pointing_angle(zeta, **kwargs)
+        (xc, yc), (xc_z, yc_z), (xc_zz, yc_zz) = self.position(zeta, **kwargs)
 
         
         # F
@@ -189,7 +253,7 @@ class GEP(LensProfileBase):
         F_y = EX1_y / F
 
     
-        if second_derivatives:
+        if second_derivatives is True:
             
             # d^2F / d zeta^2
         
@@ -242,9 +306,9 @@ class GEP(LensProfileBase):
         return F, (F_x, F_y, F_z), (F_xx, F_xy, F_xz, F_yy, F_yz, F_zz)
 
 
-    def find_elliptical_radius(self, x, y, kwargs_ellipticity, kwargs_pointing_angle, kwargs_drift, N_iter=3, second_derivatives=True):
+    def find_elliptical_radius(self, x, y, N_iter=3, second_derivatives=True, **kwargs):
             """
-            Iteratively solve zeta = F(x, zeta) for zeta.
+            Iteratively solve zeta = F(x, y; zeta) for zeta.
             """
             
             zeta = (x**2 + y**2)**0.5 # first guess
@@ -255,11 +319,7 @@ class GEP(LensProfileBase):
                 (F,
                  (F_x, F_y, F_z),
                  (F_xx, F_xy, F_xz, F_yy, F_yz, F_zz)
-                 ) = self.elliptical_radius_function(x, y, zeta,
-                                                     kwargs_ellipticity,
-                                                     kwargs_pointing_angle,
-                                                     kwargs_drift,
-                                                     second_derivatives)
+                 ) = self.elliptical_radius_function(x=x, y=y, second_derivatives=second_derivatives, **kwargs)
                 
                 zeta1 = (F - zeta) / (1 - F_z)
                 zeta2 = F_zz / 2 / (1 - F_z) * zeta1**2
@@ -272,7 +332,7 @@ class GEP(LensProfileBase):
     
             
             # Hessian of zeta
-            if second_derivatives:
+            if second_derivatives is True:
                 zeta_xx = (F_xx + F_xz * zeta_x + F_xz * zeta_x + F_zz * zeta_x * zeta_x) / (1 - F_z)
                 zeta_xy = (F_xy + F_xz * zeta_y + F_yz * zeta_x + F_zz * zeta_x * zeta_y) / (1 - F_z)
                 zeta_yy = (F_yy + F_yz * zeta_y + F_yz * zeta_y + F_zz * zeta_y * zeta_y) / (1 - F_z)
@@ -283,7 +343,7 @@ class GEP(LensProfileBase):
             return zeta, (zeta_x, zeta_y), (zeta_xx, zeta_xy, zeta_yy)
 
 
-    def function(self, x, y, kwargs_ellipses, kwargs_radial):
+    def function(self, x, y, **kwargs):
         """
 
         :param x: x-coordinate in image plane
@@ -291,293 +351,54 @@ class GEP(LensProfileBase):
         :return: lensing potential
         """
 
-        zeta, _, _ = self.get_elliptical_radius(x=x, y=y, N_iter=N_iter, second_derivatives=False, kwargs_ellipses)
-        psi, _, _ = self.radial_functions(zeta)
+        # sort the kwargs
+        #kwargs_ellipticity      = {key: kwargs[key] for key in self.keys_ellipticity}
+        #kwargs_pointing_angle   = {key: kwargs[key] for key in self._pointing_angle}
+        #kwargs_position         = {key: kwargs[key] for key in self.keys_position}
+        #kwargs_radial_potential = {key: kwargs[key] for key in self.keys__radial_potential}
 
-        
-
-    def derivatives(self, x, y, theta_E, gamma, e1, e2, center_x=0, center_y=0):
-        """
-
-        :param x: x-coordinate in image plane
-        :param y: y-coordinate in image plane
-        :param theta_E: Einstein radius
-        :param gamma: power law slope
-        :param e1: eccentricity component
-        :param e2: eccentricity component
-        :param center_x: profile center
-        :param center_y: profile center
-        :return: alpha_x, alpha_y
-        """
-        b, t, q, phi_G = self.param_conv(theta_E, gamma, e1, e2)
-        # shift
-        x_ = x - center_x
-        y_ = y - center_y
-        # rotate
-        x__, y__ = util.rotate(x_, y_, phi_G)
-        # evaluate
-        f__x, f__y = self.epl_major_axis.derivatives(x__, y__, b, t, q)
-        # rotate back
-        f_x, f_y = util.rotate(f__x, f__y, -phi_G)
-        return f_x, f_y
-
-    def hessian(self, x, y, theta_E, gamma, e1, e2, center_x=0, center_y=0):
-        """
-
-        :param x: x-coordinate in image plane
-        :param y: y-coordinate in image plane
-        :param theta_E: Einstein radius
-        :param gamma: power law slope
-        :param e1: eccentricity component
-        :param e2: eccentricity component
-        :param center_x: profile center
-        :param center_y: profile center
-        :return: f_xx, f_xy, f_yx, f_yy
-        """
-
-        b, t, q, phi_G = self.param_conv(theta_E, gamma, e1, e2)
-        # shift
-        x_ = x - center_x
-        y_ = y - center_y
-        # rotate
-        x__, y__ = util.rotate(x_, y_, phi_G)
-        # evaluate
-        f__xx, f__xy, f__yx, f__yy = self.epl_major_axis.hessian(x__, y__, b, t, q)
-        # rotate back
-        kappa = 1.0 / 2 * (f__xx + f__yy)
-        gamma1__ = 1.0 / 2 * (f__xx - f__yy)
-        gamma2__ = f__xy
-        gamma1 = np.cos(2 * phi_G) * gamma1__ - np.sin(2 * phi_G) * gamma2__
-        gamma2 = +np.sin(2 * phi_G) * gamma1__ + np.cos(2 * phi_G) * gamma2__
-        f_xx = kappa + gamma1
-        f_yy = kappa - gamma1
-        f_xy = gamma2
-        return f_xx, f_xy, f_xy, f_yy
-
-    def mass_3d_lens(self, r, theta_E, gamma, e1=None, e2=None):
-        """Computes the spherical power-law mass enclosed (with SPP routine)
-
-        :param r: radius within the mass is computed
-        :param theta_E: Einstein radius
-        :param gamma: power-law slope
-        :param e1: eccentricity component (not used)
-        :param e2: eccentricity component (not used)
-        :return: mass enclosed a 3D radius r.
-        """
-        return self.spp.mass_3d_lens(r, theta_E, gamma)
-
-    def density_lens(self, r, theta_E, gamma, e1=None, e2=None):
-        """Computes the density at 3d radius r given lens model parameterization. The
-        integral in the LOS projection of this quantity results in the convergence
-        quantity.
-
-        :param r: radius within the mass is computed
-        :param theta_E: Einstein radius
-        :param gamma: power-law slope
-        :param e1: eccentricity component (not used)
-        :param e2: eccentricity component (not used)
-        :return: mass enclosed a 3D radius r
-        """
-        return self.spp.density_lens(r, theta_E, gamma)
-
-
-class EPLMajorAxis(LensProfileBase):
-    """This class contains the function and the derivatives of the elliptical power law.
-
-    .. math::
-        \\kappa = (2-t)/2 * \\left[\\frac{b}{\\sqrt{q^2 x^2 + y^2}}\\right]^t
-
-    where with :math:`t = \\gamma - 1` (from EPL class) being the projected power-law slope of the convergence profile,
-    critical radius b, axis ratio q.
-
-    Tessore & Metcalf (2015), https://arxiv.org/abs/1507.01819
-    """
-
-    param_names = ["b", "t", "q", "center_x", "center_y"]
-
-    def __init__(self):
-        super(EPLMajorAxis, self).__init__()
-
-    def function(self, x, y, b, t, q):
-        """Returns the lensing potential.
-
-        :param x: x-coordinate in image plane relative to center (major axis)
-        :param y: y-coordinate in image plane relative to center (minor axis)
-        :param b: critical radius
-        :param t: projected power-law slope
-        :param q: axis ratio
-        :return: lensing potential
-        """
-        # deflection from method
-        alpha_x, alpha_y = self.derivatives(x, y, b, t, q)
-
-        # deflection potential, eq. (15)
-        psi = (x * alpha_x + y * alpha_y) / (2 - t)
+        zeta, _, _ = self.find_elliptical_radius(x=x, y=y, N_iter=3, second_derivatives=False, **kwargs)
+        psi, _, _ = self.radial_potential(zeta, **kwargs)
 
         return psi
 
-    def derivatives(self, x, y, b, t, q):
-        """Returns the deflection angles.
+        
 
-        :param x: x-coordinate in image plane relative to center (major axis)
-        :param y: y-coordinate in image plane relative to center (minor axis)
-        :param b: critical radius
-        :param t: projected power-law slope
-        :param q: axis ratio
-        :return: f_x, f_y
-        """
-        # elliptical radius, eq. (5)
-        Z = np.empty(np.shape(x), dtype=complex)
-        Z.real = q * x
-        Z.imag = y
-        R = np.abs(Z)
-        R = np.maximum(R, 0.000000001)
-
-        # angular dependency with extra factor of R, eq. (23)
-        R_omega = Z * hyp2f1(1, t / 2, 2 - t / 2, -(1 - q) / (1 + q) * (Z / Z.conj()))
-
-        # deflection, eq. (22)
-        alpha = 2 / (1 + q) * (b / R) ** t * R_omega
-
-        # return real and imaginary part
-        alpha_real = np.nan_to_num(alpha.real, posinf=10**10, neginf=-(10**10))
-        alpha_imag = np.nan_to_num(alpha.imag, posinf=10**10, neginf=-(10**10))
-
-        return alpha_real, alpha_imag
-
-    def hessian(self, x, y, b, t, q):
-        """Hessian matrix of the lensing potential.
-
-        :param x: x-coordinate in image plane relative to center (major axis)
-        :param y: y-coordinate in image plane relative to center (minor axis)
-        :param b: critical radius
-        :param t: projected power-law slope
-        :param q: axis ratio
-        :return: f_xx, f_yy, f_xy
-        """
-        R = np.hypot(q * x, y)
-        R = np.maximum(R, 0.00000001)
-        r = np.hypot(x, y)
-
-        cos, sin = x / r, y / r
-        cos2, sin2 = cos * cos * 2 - 1, sin * cos * 2
-
-        # convergence, eq. (2)
-        kappa = (2 - t) / 2 * (b / R) ** t
-        kappa = np.nan_to_num(kappa, posinf=10**10, neginf=-(10**10))
-
-        # deflection via method
-        alpha_x, alpha_y = self.derivatives(x, y, b, t, q)
-
-        # shear, eq. (17), corrected version from arXiv/corrigendum
-        gamma_1 = (1 - t) * (alpha_x * cos - alpha_y * sin) / r - kappa * cos2
-        gamma_2 = (1 - t) * (alpha_y * cos + alpha_x * sin) / r - kappa * sin2
-        gamma_1 = np.nan_to_num(gamma_1, posinf=10**10, neginf=-(10**10))
-        gamma_2 = np.nan_to_num(gamma_2, posinf=10**10, neginf=-(10**10))
-
-        # second derivatives from convergence and shear
-        f_xx = kappa + gamma_1
-        f_yy = kappa - gamma_1
-        f_xy = gamma_2
-
-        return f_xx, f_xy, f_xy, f_yy
-
-
-class EPLQPhi(LensProfileBase):
-    """Class to model a EPL sampling over q and phi instead of e1 and e2."""
-
-    param_names = ["theta_E", "gamma", "q", "phi", "center_x", "center_y"]
-    lower_limit_default = {
-        "theta_E": 0,
-        "gamma": 1.5,
-        "q": 0,
-        "phi": -np.pi,
-        "center_x": -100,
-        "center_y": -100,
-    }
-    upper_limit_default = {
-        "theta_E": 100,
-        "gamma": 2.5,
-        "q": 1,
-        "phi": np.pi,
-        "center_x": 100,
-        "center_y": 100,
-    }
-
-    def __init__(self):
-        self._EPL = EPL()
-        super(EPLQPhi, self).__init__()
-
-    def function(self, x, y, theta_E, gamma, q, phi, center_x=0, center_y=0):
+    def derivatives(self, x, y, **kwargs):
         """
 
         :param x: x-coordinate in image plane
         :param y: y-coordinate in image plane
-        :param theta_E: Einstein radius
-        :param gamma: power law slope
-        :param q: axis ratio
-        :param phi: position angle
-        :param center_x: profile center
-        :param center_y: profile center
-        :return: lensing potential
-        """
-        e1, e2 = param_util.phi_q2_ellipticity(phi, q)
-        return self._EPL.function(x, y, theta_E, gamma, e1, e2, center_x, center_y)
-
-    def derivatives(self, x, y, theta_E, gamma, q, phi, center_x=0, center_y=0):
-        """
-
-        :param x: x-coordinate in image plane
-        :param y: y-coordinate in image plane
-        :param theta_E: Einstein radius
-        :param gamma: power law slope
-        :param q: axis ratio
-        :param phi: position angle
-        :param center_x: profile center
-        :param center_y: profile center
         :return: alpha_x, alpha_y
         """
-        e1, e2 = param_util.phi_q2_ellipticity(phi, q)
-        return self._EPL.derivatives(x, y, theta_E, gamma, e1, e2, center_x, center_y)
 
-    def hessian(self, x, y, theta_E, gamma, q, phi, center_x=0, center_y=0):
+        zeta, (zeta_x, zeta_y), _ = self.find_elliptical_radius(x=x, y=y, N_iter=3, second_derivatives=False, **kwargs)
+        _, psi_z, _ = self.radial_potential(zeta, **kwargs)
+        
+        # displacement
+        alpha_x = psi_z * zeta_x
+        alpha_y = psi_z * zeta_y
+        
+        return alpha_x, alpha_y
+
+
+    def hessian(self, x, y, **kwargs):
         """
 
         :param x: x-coordinate in image plane
         :param y: y-coordinate in image plane
-        :param theta_E: Einstein radius
-        :param gamma: power law slope
-        :param q: axis ratio
-        :param phi: position angle
-        :param center_x: profile center
-        :param center_y: profile center
         :return: f_xx, f_xy, f_yx, f_yy
         """
-        e1, e2 = param_util.phi_q2_ellipticity(phi, q)
-        return self._EPL.hessian(x, y, theta_E, gamma, e1, e2, center_x, center_y)
 
-    def mass_3d_lens(self, r, theta_E, gamma, q=None, phi=None):
-        """Computes the spherical power-law mass enclosed (with SPP routine).
+        (zeta,
+         (zeta_x, zeta_y),
+         (zeta_xx, zeta_xy, zeta_yy)) = self.find_elliptical_radius(x=x, y=y,
+                                            N_iter=3, second_derivatives=True,
+                                            **kwargs)
+        _, psi_z, psi_zz = self.radial_potential(zeta, **kwargs)
 
-        :param r: radius within the mass is computed
-        :param theta_E: Einstein radius
-        :param gamma: power-law slope
-        :param q: axis ratio (not used)
-        :param phi: position angle (not used)
-        :return: mass enclosed a 3D radius r.
-        """
-        return self._EPL.mass_3d_lens(r, theta_E, gamma)
-
-    def density_lens(self, r, theta_E, gamma, q=None, phi=None):
-        """Computes the density at 3d radius r given lens model parameterization. The
-        integral in the LOS projection of this quantity results in the convergence
-        quantity.
-
-        :param r: radius within the mass is computed
-        :param theta_E: Einstein radius
-        :param gamma: power-law slope
-        :param q: axis ratio (not used)
-        :param phi: position angle (not used)
-        :return: mass enclosed a 3D radius r
-        """
-        return self._EPL.density_lens(r, theta_E, gamma)
+        f_xx = psi_zz * zeta_x * zeta_x + psi_z * zeta_xx
+        f_xy = psi_zz * zeta_x * zeta_y + psi_z * zeta_xy
+        f_yy = psi_zz * zeta_y * zeta_y + psi_z * zeta_yy     
+    
+        return f_xx, f_xy, f_xy, f_yy
