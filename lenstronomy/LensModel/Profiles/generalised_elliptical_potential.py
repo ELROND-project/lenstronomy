@@ -264,13 +264,14 @@ class GEP(LensProfileBase):
 
         if self.pointing_angle_model == 'linear':
 
-            self.params_pointing_angle = ['phi_0', 'phi_z']
-            self.lower_pointing_angle = {'phi_0': -np.pi, 'phi_z': -5.0}
-            self.upper_pointing_angle = {'phi_0': np.pi, 'phi_z': 5.0}
+            self.params_pointing_angle = ['phi_0', 'phi_1']
+            self.lower_pointing_angle = {'phi_0': -np.pi, 'phi_1': -5.0}
+            self.upper_pointing_angle = {'phi_0': np.pi, 'phi_1': 5.0}
 
-            def pointing_angle(zeta, phi_0, phi_z, **other_kwargs):
+            def pointing_angle(zeta, phi_0, phi_1, **other_kwargs):
 
-                phi    = phi_0 + phi_z * zeta
+                phi    = phi_0 + phi_1 * zeta
+                phi_z  = phi_1
                 phi_zz = 0
             
                 return phi, phi_z, phi_zz
@@ -396,24 +397,24 @@ class GEP(LensProfileBase):
 
         elif self.radial_potential == 'cored_power_law':
 
-            self.params_radial_potential = ['theta_E', 'theta_core', 'sharpness', 'outer_slope']
-            self.lower_radial_potential = {'theta_E': 0.01, 'theta_core': 0.001, 'sharpness': 1,'outer_slope': 1.5}
-            self.upper_radial_potential = {'theta_E': 20, 'theta_core': 10, 'sharpness': 4, 'outer_slope': 2.5}
+            self.params_radial_potential = ['theta_E', 'theta_core', 'sharpness', 'gamma']
+            self.lower_radial_potential = {'theta_E': 0.01, 'theta_core': 0.001, 'sharpness': 1,'gamma': 1.5}
+            self.upper_radial_potential = {'theta_E': 20, 'theta_core': 10, 'sharpness': 4, 'gamma': 2.5}
 
-            def radial_potential(zeta, theta_E, theta_core, sharpness, outer_slope, **other_kwargs):
+            def radial_potential(zeta, theta_E, theta_core, sharpness, gamma, **other_kwargs):
             
-                power = (3 - outer_slope) / sharpness
+                power = (3 - gamma) / sharpness
     
                 # normalisation to ensure that the Einstein radius is theta_E
                 R = theta_core / theta_E
-                psi0 = theta_E**2 / (3 - outer_slope) * R**sharpness * (1 + R**(-sharpness))**(1 - power)
+                psi0 = theta_E**2 / (3 - gamma) * R**sharpness * (1 + R**(-sharpness))**(1 - power)
 
                 psi    = psi0 * (1 + (zeta/theta_core)**sharpness)**power
     
                 psi_z  = theta_E * (zeta/theta_E)**(sharpness-1) * (
                         (theta_core**sharpness + zeta**sharpness)/(theta_core**sharpness + theta_E**sharpness))**(power - 1)
     
-                psi_zz = (sharpness - 1 + (3 - outer_slope - sharpness)
+                psi_zz = (sharpness - 1 + (3 - gamma - sharpness)
                             * zeta**sharpness / (theta_core**sharpness + zeta**sharpness)) * psi_z / zeta
 
                 return psi, psi_z, psi_zz
