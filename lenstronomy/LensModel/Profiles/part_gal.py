@@ -181,7 +181,7 @@ class Part_Gal(LensProfileBase):
         :param y: y-coord (in angles)
         :return: lensing potential
         """
-        psi_map = self.lenspart.psi
+        psi_map = self.lenspart.psi_map_padd
 
         def psi_func(x, y):
             return self.lenspart.lens_prof.function(x, y, **self.lenspart.kwargs_lens)
@@ -195,7 +195,7 @@ class Part_Gal(LensProfileBase):
         :param y: y-coord (in angles)
         :return: deflection angle (in angles)
         """
-        map_alpha_x, map_alpha_y = self.lenspart.alpha_map
+        alpha_x_map, alpha_y_map = self.lenspart.alpha_map_padd
 
         def alpha_func_x(x, y):
             return self.lenspart.lens_prof.derivatives(
@@ -207,8 +207,8 @@ class Part_Gal(LensProfileBase):
                 x, y, **self.lenspart.kwargs_lens
             )[1]
 
-        alpha_x = self.interp_map_rescale_zlzs(x, y, map_alpha_x, map_func=alpha_func_x)
-        alpha_y = self.interp_map_rescale_zlzs(x, y, map_alpha_y, map_func=alpha_func_y)
+        alpha_x = self.interp_map_rescale_zlzs(x, y, alpha_x_map, map_func=alpha_func_x)
+        alpha_y = self.interp_map_rescale_zlzs(x, y, alpha_y_map, map_func=alpha_func_y)
         return alpha_x, alpha_y
 
     def hessian(self, x, y):
@@ -217,7 +217,7 @@ class Part_Gal(LensProfileBase):
         :param y: y-coord (in angles)
         :return: hessian matrix (in angles)
         """
-        f_xx, f_xy, f_yx, f_yy = self.lenspart.hessian
+        f_xx_map, f_xy_map, f_yx_map, f_yy_map = self.lenspart.hessian_map_map_padd
 
         def hessian_func(x, y):
             return self.lenspart.lens_prof.hessian(x, y, **self.lenspart.kwargs_lens)
@@ -234,10 +234,10 @@ class Part_Gal(LensProfileBase):
         def hessian_func_yy(x, y):
             return hessian_func(x, y)[3]
 
-        f_xx = self.interp_map_rescale_zlzs(x, y, f_xx, map_func=hessian_func_xx)
-        f_xy = self.interp_map_rescale_zlzs(x, y, f_xy, map_func=hessian_func_xy)
-        f_yx = self.interp_map_rescale_zlzs(x, y, f_yx, map_func=hessian_func_yx)
-        f_yy = self.interp_map_rescale_zlzs(x, y, f_yy, map_func=hessian_func_yy)
+        f_xx = self.interp_map_rescale_zlzs(x, y, f_xx_map, map_func=hessian_func_xx)
+        f_xy = self.interp_map_rescale_zlzs(x, y, f_xy_map, map_func=hessian_func_xy)
+        f_yx = self.interp_map_rescale_zlzs(x, y, f_yx_map, map_func=hessian_func_yx)
+        f_yy = self.interp_map_rescale_zlzs(x, y, f_yy_map, map_func=hessian_func_yy)
         return f_xx, f_xy, f_xy, f_yy
 
     def mass_3d_lens(self, r):
