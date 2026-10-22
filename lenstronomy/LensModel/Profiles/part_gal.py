@@ -57,7 +57,6 @@ class Part_Gal(LensProfileBase):
 
     def __init__(
         self,
-        
         kwargs_lenspart=None,
         compute=False,
         z_lens=None,
@@ -107,7 +106,7 @@ class Part_Gal(LensProfileBase):
         super(Part_Gal, self).__init__()
 
     def get_xy_indexes(self, x, y):
-        ra, dec = self.lenspart.get_RADEC()
+        ra, dec = self.lenspart.get_RADEC_padd()
         x = np.atleast_1d(np.asarray(x, dtype=np.float64))
         y = np.atleast_1d(np.asarray(y, dtype=np.float64))
 
@@ -153,7 +152,7 @@ class Part_Gal(LensProfileBase):
         int_map_scaled = scale_map*int_map
         return int_map_scaled
 
-    def interp_map_bounds(self, x, y, map, map_func,_threshold=3):
+    def interp_map_bounds(self, x, y, map, map_func,_threshold_OoB=3):
         extents = self.kw_extents["extent_arcsec"]
         # intepolate everything
         map_interpolated = self._interp_map(x, y, map)
@@ -169,9 +168,9 @@ class Part_Gal(LensProfileBase):
                 # this can fail when we have LOS which changes the source grid and thus will produce coordinates out of the map
             except IndexError:
                 warnings.warn("Hacky way of dealing with the issue: these values are by definition at the edges of the image and are only a few pixels, we could ignore them")
-                if  len(mask_OoB[0])*100/len(x)>_threshold_oob :
+                if  len(mask_OoB[0])*100/len(x)>_threshold_OoB :
                     raise RuntimeError(
-                        f"These pixels are more than threshold of {_threshold}%, we cannot set them to nan"
+                        f"These pixels are more than threshold of {_threshold_OoB}%, we cannot set them to nan"
                     )
                 map_interpolated[mask_OoB] = np.nan 
         return map_interpolated
