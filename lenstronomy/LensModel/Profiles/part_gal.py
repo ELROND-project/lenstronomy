@@ -41,7 +41,7 @@ def bounds_error(func):
 
     def func_bounded(self, x, y, *args):
         extents = self.kw_extents["extent_arcsec"]
-        if check_bounds(extents, x, y):
+        if check_bounds(extents, x, y)==False:
             raise RuntimeError("Input coordinates are outside allowed range")
         return func(self, x, y, *args)
 
@@ -102,7 +102,7 @@ class Part_Gal(LensProfileBase):
         self.z_lens = z_lens
         self.z_source = z_source
         # useful for bound_errors
-        self.kw_extents = self.lenspart.kw_extents
+        self.kw_extents_padd = self.lenspart.kw_extents_padd
         super(Part_Gal, self).__init__()
 
     def get_xy_indexes(self, x, y):
@@ -127,6 +127,8 @@ class Part_Gal(LensProfileBase):
     def interp_map_rescale_zlzs(self, x, y, map, map_func):
         """Interpolate a given map at the given coordinates and rescale it for the given
         redshifts."""
+        x = np.atleast_1d(np.asarray(x, dtype=np.float64))
+        y = np.atleast_1d(np.asarray(y, dtype=np.float64))
         if (
             self.z_lens == self.lenspart.z_lens
             and self.z_source == self.lenspart.z_source
@@ -153,7 +155,7 @@ class Part_Gal(LensProfileBase):
         return int_map_scaled
 
     def interp_map_bounds(self, x, y, map, map_func,_threshold_OoB=3):
-        extents = self.kw_extents["extent_arcsec"]
+        extents = self.kw_extents_padd["extent_arcsec"] # consider the padded region
         # intepolate everything
         map_interpolated = self._interp_map(x, y, map)
         if not check_bounds(extents, x, y):
