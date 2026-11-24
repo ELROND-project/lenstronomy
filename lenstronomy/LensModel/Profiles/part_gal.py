@@ -1,6 +1,7 @@
 __author__ = "giacomo_queirolo"
 import warnings
 import numpy as np
+from copy import deepcopy
 from scipy.ndimage import map_coordinates
 from lenstronomy.LensModel.Profiles.base_profile import LensProfileBase
 
@@ -11,7 +12,7 @@ try:
     from nazgul.particle_galaxy import Gal2MXYZ
     from nazgul.mount_doom.generate_gal_lens import GalLens
 except ModuleNotFoundError as e:
-    ModuleNotFoundError(
+    raise ModuleNotFoundError(
         str(e)
         + "\nPlease first install nazgul (https://github.com/GiacomoQueirolo/nazgul)"
     )
@@ -40,7 +41,7 @@ def bounds_error(func):
     """Raise error if given coordinates are outside the bounds of the lenspart area."""
 
     def func_bounded(self, x, y, *args):
-        extents = self.kw_extents["extent_arcsec"]
+        extents = self.kw_extents_padd["extent_arcsec"]
         if check_bounds(extents, x, y)==False:
             raise RuntimeError("Input coordinates are outside allowed range")
         return func(self, x, y, *args)
@@ -74,9 +75,10 @@ class Part_Gal(LensProfileBase):
                 "The Part_Gal has to be initialised with the LensPart keywords or has to be given an instance of GalLens"
             )
         if lenspart is None:
+            _kw_lenspart = deepcopy(kwargs_lenspart)
             if not compute:
-                kwargs_lenspart["reload"] = True
-            self.lenspart = GalLens(**kwargs_lenspart)
+                _kw_lenspart["reload"] = True
+            self.lenspart = GalLens(**_kw_lenspart)
             if not compute and not self.lenspart.is_precomputed():
                 raise RuntimeError(
                     "This galaxy was not precomputed. Either run it and store it 'a priori', or set compute=True."
@@ -177,7 +179,7 @@ class Part_Gal(LensProfileBase):
                 map_interpolated[mask_OoB] = np.nan 
         return map_interpolated
 
-    def function(self, x, y):
+    def function(self, x, y,**kwargs):
         """
         :param x: x-coord (in angles)
         :param y: y-coord (in angles)
@@ -191,7 +193,7 @@ class Part_Gal(LensProfileBase):
         psi = self.interp_map_rescale_zlzs(x, y, psi_map, map_func=psi_func)
         return psi
 
-    def derivatives(self, x, y):
+    def derivatives(self, x, y,**kwargs):
         """
         :param x: x-coord (in angles)
         :param y: y-coord (in angles)
@@ -213,13 +215,13 @@ class Part_Gal(LensProfileBase):
         alpha_y = self.interp_map_rescale_zlzs(x, y, alpha_y_map, map_func=alpha_func_y)
         return alpha_x, alpha_y
 
-    def hessian(self, x, y):
+    def hessian(self, x, y,**kwargs)    :
         """
         :param x: x-coord (in angles)
         :param y: y-coord (in angles)
         :return: hessian matrix (in angles)
         """
-        f_xx_map, f_xy_map, f_yx_map, f_yy_map = self.lenspart.hessian_map_map_padd
+        f_xx_map, f_xy_map, f_yx_map, f_yy_map = self.lenspart.hessian_map_padd
 
         def hessian_func(x, y):
             return self.lenspart.lens_prof.hessian(x, y, **self.lenspart.kwargs_lens)
