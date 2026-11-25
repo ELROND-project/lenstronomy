@@ -9,8 +9,8 @@ from lenstronomy.LensModel.Profiles.base_profile import LensProfileBase
 from python_tools.conversion import find_index
 
 try:
-    from nazgul.particle_galaxy import Gal2MXYZ
-    from nazgul.mount_doom.generate_gal_lens import GalLens
+    from nazgul.Translator import Gal2MXYZ
+    from nazgul.MountDoom.generate_gal_lens import GalLens
 except ModuleNotFoundError as e:
     raise ModuleNotFoundError(
         str(e)
