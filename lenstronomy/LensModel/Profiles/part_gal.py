@@ -9,7 +9,7 @@ from lenstronomy.LensModel.Profiles.base_profile import LensProfileBase
 from python_tools.conversion import find_index
 
 try:
-    from nazgul.Translator import Gal2MXYZ
+    from nazgul.Translator.translator import Gal2MXYZ
     from nazgul.MountDoom.generate_gal_lens import GalLens
 except ModuleNotFoundError as e:
     raise ModuleNotFoundError(
