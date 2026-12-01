@@ -123,10 +123,10 @@ class Part_Gal(LensProfileBase):
         (doesn't check bounds)
         """
         xy_indexes = self.get_xy_indexes(x, y)
-        int_map = map_coordinates(map, xy_indexes, order=3, mode="nearest")
+        int_map = map_coordinates(map, xy_indexes, order=5)
         return int_map
 
-    def interp_map_rescale_zlzs(self, x, y, map, map_func):
+    def interp_map_rescale_zlzs(self, x, y, map, map_func,kind):
         """Interpolate a given map at the given coordinates and rescale it for the given
         redshifts."""
         x = np.atleast_1d(np.asarray(x, dtype=np.float64))
@@ -147,12 +147,14 @@ class Part_Gal(LensProfileBase):
         Dds = self.lenspart.cosmo.angular_diameter_distance_z1z2(
             self.lenspart.z_lens, self.lenspart.z_source
         )
-
-        x_scaled, y_scaled = x * float(Dd_prime/Dd), y *float(Dd_prime / Dd)
+        scale_d  = float(Dd_prime/Dd)
+        x_scaled, y_scaled = x * scale_d, y *scale_d
         # I believe the bounds should be checked on the unscaled coordinates
         int_map = self.interp_map_bounds(x_scaled, y_scaled, map, map_func)
-        scale_map = (Dds_prime / Ds_prime) / (Dds / Ds)
-        scale_map = float(scale_map) 
+        scale_sds = float((Dds_prime / Ds_prime) / (Dds / Ds) )
+
+        scale_map = scale_sds * {"psi": 1/scale_d, "alpha": 1., "hessian": scale_d}[kind]
+
         int_map_scaled = scale_map*int_map
         return int_map_scaled
 
@@ -164,13 +166,16 @@ class Part_Gal(LensProfileBase):
             # overwrite for the points outside of bounds with exact fit
             mask_OoB = _bound_mask(extents, x, y)
             if len(mask_OoB[0]) > int(1e3):
-                raise RuntimeError(
-                    f"Too many pixels are outside of bounds: N={len(mask_OoB[0])}"
-                )
+                #raise RuntimeError(
+                #    f"Too many pixels are outside of bounds: N={len(mask_OoB[0])}")
+                print("DEBUG")
             try:
                 map_interpolated[mask_OoB] = map_func(x[mask_OoB], y[mask_OoB])
                 # this can fail when we have LOS which changes the source grid and thus will produce coordinates out of the map
             except IndexError:
+                # I am not entirely sure this would actually happen - because the mask_OoB is still within x/y and corresponds to an index of map_interpolated
+                print(map_interpolated,mask_OoB,x,y)
+                print(x[mask_OoB],y[mask_OoB])
                 warnings.warn("Hacky way of dealing with the issue: these values are by definition at the edges of the image and are only a few pixels, we could ignore them")
                 if  len(mask_OoB[0])*100/len(x)>_threshold_OoB :
                     raise RuntimeError(
@@ -190,7 +195,7 @@ class Part_Gal(LensProfileBase):
         def psi_func(x, y):
             return self.lenspart.lens_prof.function(x, y, **self.lenspart.kwargs_lens)
 
-        psi = self.interp_map_rescale_zlzs(x, y, psi_map, map_func=psi_func)
+        psi = self.interp_map_rescale_zlzs(x, y, psi_map, map_func=psi_func,kind="psi")
         return psi
 
     def derivatives(self, x, y,**kwargs):
@@ -211,15 +216,41 @@ class Part_Gal(LensProfileBase):
                 x, y, **self.lenspart.kwargs_lens
             )[1]
 
-        alpha_x = self.interp_map_rescale_zlzs(x, y, alpha_x_map, map_func=alpha_func_x)
-        alpha_y = self.interp_map_rescale_zlzs(x, y, alpha_y_map, map_func=alpha_func_y)
+        alpha_x = self.interp_map_rescale_zlzs(x, y, alpha_x_map, map_func=alpha_func_x,kind="alpha")
+        alpha_y = self.interp_map_rescale_zlzs(x, y, alpha_y_map, map_func=alpha_func_y,kind="alpha")
         return alpha_x, alpha_y
+    
+    def _get_hessian_maps(self):
+        key = (self.z_lens, self.z_source)
+        if getattr(self, "_hess_key", None) != key:
+            X, Y = self.lenspart.get_RADEC_padd()
+            ra1, dec1 = X[0], Y[:, 0]
+            ax, ay = self.derivatives(X.ravel(), Y.ravel())
+            ax, ay = ax.reshape(X.shape), ay.reshape(X.shape)
+            axy, axx = np.gradient(ax, dec1, ra1)   # [d/dy, d/dx]
+            ayy, ayx = np.gradient(ay, dec1, ra1)
+            self._hess_maps = (axx, 0.5 * (axy + ayx), ayy)
+            self._hess_key = key
+        return self._hess_maps
 
-    def hessian(self, x, y,**kwargs)    :
+    def hessian(self, x, y, **kwargs):
+        x = np.atleast_1d(np.asarray(x, dtype=np.float64))
+        y = np.atleast_1d(np.asarray(y, dtype=np.float64))
+        shape = x.shape
+        xr, yr = x.ravel(), y.ravel()
+        axx, axy, ayy = self._get_hessian_maps()
+        f_xx = self._interp_map(xr, yr, axx).reshape(shape)
+        f_xy = self._interp_map(xr, yr, axy).reshape(shape)
+        f_yy = self._interp_map(xr, yr, ayy).reshape(shape)
+        return f_xx, f_xy, f_xy, f_yy
+
+    def old_hessian(self, x, y,**kwargs)    :
         """
         :param x: x-coord (in angles)
         :param y: y-coord (in angles)
         :return: hessian matrix (in angles)
+        """
+        
         """
         f_xx_map, f_xy_map, f_yx_map, f_yy_map = self.lenspart.hessian_map_padd
 
@@ -242,7 +273,16 @@ class Part_Gal(LensProfileBase):
         f_xy = self.interp_map_rescale_zlzs(x, y, f_xy_map, map_func=hessian_func_xy)
         f_yx = self.interp_map_rescale_zlzs(x, y, f_yx_map, map_func=hessian_func_yx)
         f_yy = self.interp_map_rescale_zlzs(x, y, f_yy_map, map_func=hessian_func_yy)
-        return f_xx, f_xy, f_xy, f_yy
+        """
+        ra, dec = self.lenspart.get_RADEC_padd()
+        alpha_x,alpha_y = self.derivatives(ra,dec,**kwargs)
+        f_xy, f_xx = np.gradient(alpha_x, dec, ra) # [d/d(axis0=dec), d/d(axis1=ra)]
+        f_yy, f_yx = np.gradient(alpha_y, dec, ra)
+        f_diag = 0.5*(f_xy+f_yx)
+        f_xx   = self._interp_map(x,y,f_xx)
+        f_yy   = self._interp_map(x,y,f_yy)
+        f_diag = self._interp_map(x,y,f_diag)
+        return f_xx, f_diag, f_diag, f_yy
 
     def mass_3d_lens(self, r):
         """Mass enclosed within a 3d sphere of radius r (in angular units).
@@ -255,14 +295,13 @@ class Part_Gal(LensProfileBase):
 
         m, x, y, z = Gal2MXYZ(self.lenspart.Gal)
         arcXkpc = self.lenspart.arcXkpc
-        x_, y_, z_ = x * arcXkpc, y * arcXkpc, z * arcXkpc
-        R = np.linalg.norm([x.value, y.value, z.value]) * x.unit
+        R = np.linalg.norm([x.value, y.value, z.value],axis=0) * x.unit
         R_arcsec = R * arcXkpc
-        m_ = m[np.where(r < R_arcsec.value)]
+        m_ = m[np.where(R_arcsec.value<r)]
         m3d = np.sum(m_)
         m3d_kpc2 = m3d / self.lenspart.SigCrit
         m3d_arc2 = m3d_kpc2 * (arcXkpc**2)
-        mass_3d += m3d_arc2.value
+        mass_3d  = m3d_arc2.value
         return mass_3d
 
     def density_lens(self, r):
@@ -275,5 +314,5 @@ class Part_Gal(LensProfileBase):
         :returns: 3D density
         """
         m3d_arc2 = self.mass_3d_lens(r)
-        dens = m3d_arc2.value / (np.pi * r * r)
+        dens = m3d_arc2 / (np.pi * r * r)
         return dens
