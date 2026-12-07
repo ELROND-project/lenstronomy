@@ -43,8 +43,6 @@ class MultiPlane(object):
         :param lens_model_list: list of lens model strings
         :param lens_redshift_list: list of floats with redshifts of the lens models indicated in lens_model_list
         :param cosmo: instance of astropy.cosmology
-        :param numerical_alpha_class: an instance of a custom class for use in NumericalAlpha() lens model
-            (see documentation in Profiles/numerical_alpha)
         :param profile_kwargs_list: list of dicts, keyword arguments used to initialize profile classes
             in the same order of the lens_model_list. If any of the profile_kwargs are None, then that
             profile will be initialized using default settings.
@@ -63,7 +61,6 @@ class MultiPlane(object):
             This number should be higher or equal the maximum of the source redshift and/or the z_source_convention
         :param num_z_interp: (only in multi-plane with cosmo_interp=True); number of redshift bins for interpolating
             distances
-        :param kwargs_multiplane_model: keyword arguments for the MultiPlaneDecoupled class, if specified
         :param distance_ratio_sampling: bool, if True, will use sampled
             distance ratios to update T_ij value in multi-lens plane computation.
         :param cosmology_sampling: bool, if True, will use sampled cosmology
@@ -202,6 +199,15 @@ class MultiPlane(object):
     def T_ij_stop(self, T_ij_stop):
         self._T_ij_stop = T_ij_stop
 
+    @property
+    def T_z_source(self):
+        """Transverse co-moving distance from the observer to z_source."""
+        return self._T_z_source
+
+    @T_z_source.setter
+    def T_z_source(self, T_z_source):
+        self._T_z_source = T_z_source
+
     def model_info(self):
         """Shows what models are being initialized and what parameters are being
         requested for.
@@ -284,7 +290,6 @@ class MultiPlane(object):
         :return: co-moving position (modulo angle definition) and angles at redshift
             z_stop
         """
-
         if check_convention and not self.ignore_observed_positions:
             kwargs_lens = self._convention(kwargs_lens)
 
@@ -351,6 +356,8 @@ class MultiPlane(object):
         T_ij_start=None,
         T_ij_end=None,
         check_convention=True,
+        T_z_start=None,
+        T_z_stop=None,
     ):
         """Ray-tracing through parts of the cone, starting with (x,y) in angular units
         as seen on the sky without lensing and angles (alpha_x, alpha_y) as seen at
@@ -376,6 +383,10 @@ class MultiPlane(object):
             function gets executed.
         :param check_convention: flag to check the image position convention (leave this
             alone)
+        :param T_z_start: transverse angular distance up to z_start. If not set, will
+            compute the distance each time this function gets executed.
+        :param T_z_stop: transverse angular distance up to z_stop. If not set, will
+            compute the distance each time this function gets executed.
         :return: angular position and angles at redshift z_stop
         """
         if check_convention and not self.ignore_observed_positions:
@@ -391,6 +402,8 @@ class MultiPlane(object):
             include_z_start=include_z_start,
             T_ij_start=T_ij_start,
             T_ij_end=T_ij_end,
+            T_z_start=T_z_start,
+            T_z_stop=T_z_stop,
         )
 
     def ray_shooting_partial_comoving(
@@ -411,8 +424,8 @@ class MultiPlane(object):
         as seen on the sky without lensing and angles (alpha_x, alpha_y) as seen at
         redshift z_start and then backwards to redshift z_stop.
 
-        :param theta_x: angular position on the sky [arcsec]
-        :param theta_y: angular position on the sky [arcsec]
+        :param x: angular position on the sky [arcsec]
+        :param y: angular position on the sky [arcsec]
         :param alpha_x: ray angle at z_start [arcsec]
         :param alpha_y: ray angle at z_start [arcsec]
         :param z_start: redshift of start of computation
@@ -470,7 +483,6 @@ class MultiPlane(object):
         :param theta_x: angle in x-direction on the image
         :param theta_y: angle in y-direction on the image
         :param kwargs_lens: lens model keyword argument list
-        :param kwargs_cosmo: cosmo keyword argument
         :return: travel time in unit of days
         """
         dt_geo, dt_grav = self.geo_shapiro_delay(
@@ -583,7 +595,6 @@ class MultiPlane(object):
         :param diff: numerical differential step (float)
         :return: f_xx, f_xy, f_yx, f_yy
         """
-
         T_0z1 = self._multi_plane_base._cosmo_bkg.T_xy(0, z1)
         x = theta_x * T_0z1
         y = theta_x * T_0z1
@@ -681,7 +692,6 @@ class MultiPlane(object):
         :param kwargs: lens model keyword argument list
         :return: lens model keyword argument list with positional parameters all in flat sky coordinates
         """
-
         kwargs = self.observed2flat_convention(kwargs)
         self.ignore_observed_positions = True
         return self._multi_plane_base.set_static(kwargs)
@@ -731,7 +741,6 @@ class LensedLocation(object):
         :param multiplane_instance: instance of the MultiPlane class
         :param observed_convention_index: list of lens model indexes to be modelled in the observed plane
         """
-
         self._multiplane = multiplane_instance
 
         if len(observed_convention_index) == 1:
@@ -746,11 +755,16 @@ class LensedLocation(object):
             sort = np.argsort(z)
 
             self._inds = inds[sort]
+        # positions of these lenses in the redshift-sorted T_z_list
+        sorted_redshift_index = list(multiplane_instance.sorted_redshift_index)
+        self._sorted_positions = [
+            sorted_redshift_index.index(ind) for ind in self._inds
+        ]
 
     def __call__(self, kwargs_lens):
         new_kwargs = deepcopy(kwargs_lens)
 
-        for ind in self._inds:
+        for ind, sorted_position in zip(self._inds, self._sorted_positions):
             theta_x = kwargs_lens[ind]["center_x"]
             theta_y = kwargs_lens[ind]["center_y"]
             zstop = self._multiplane._lens_redshift_list[ind]
@@ -766,7 +780,7 @@ class LensedLocation(object):
                 T_ij_end=None,
             )
 
-            T = self._multiplane.T_z_list[ind]
+            T = self._multiplane.T_z_list[sorted_position]
             new_kwargs[ind]["center_x"] = x / T
             new_kwargs[ind]["center_y"] = y / T
 

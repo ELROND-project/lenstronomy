@@ -17,8 +17,9 @@ export, __all__ = exporter()
 
 @export
 def de_shift_kernel(kernel, shift_x, shift_y, iterations=20, fractional_step_size=1):
-    """De-shifts a shifted kernel to the center of a pixel. This is performed
-    iteratively.
+    """De-shifts a shifted kernel to the center of a pixel.
+
+    This is performed iteratively.
 
     The input kernel is the solution of a linear interpolated shift of a sharper kernel
     centered in the middle of the pixel. To find the de-shifted kernel, we perform an
@@ -102,7 +103,6 @@ def kernel_make_odd(kernel_even):
     :param kernel_even: n x n kernel with n even, centered
     :return: even kernel with n+1 x n+1 centered
     """
-
     n_row, n_col = np.shape(kernel_even)
     assert n_row == n_col
     if n_row % 2 == 1:
@@ -306,8 +306,8 @@ def kernel_average_pixel(kernel_super, supersampling_factor):
 def kernel_gaussian_grid(x_grid, y_grid, sigma):
     """Gaussian kernel.
 
-    :param x: x-coordinate grid
-    :param y: y-coordinate grid
+    :param x_grid: x-coordinate grid
+    :param y_grid: y-coordinate grid
     :param sigma: standard deviation of Gaussian
     :return: 2d kernel
     """

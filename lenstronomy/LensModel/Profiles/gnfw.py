@@ -48,7 +48,7 @@ class GNFW(LensProfileBase):
     def __init__(self, trapezoidal_integration=False, integration_steps=1000):
         """
 
-        :param trapezoidal_integrate: bool, if True, the numerical integral is performed
+        :param trapezoidal_integration: bool, if True, the numerical integral is performed
          with the trapezoidal rule, otherwise with ~scipy.integrate.quad
         :param integration_steps: number of steps in the trapezoidal integral
         """
@@ -215,8 +215,9 @@ class GNFW(LensProfileBase):
         return rho0 * (R / Rs) ** -gamma_in * (1 + R / Rs) ** (gamma_in - 3)
 
     def density_lens(self, R, Rs, alpha_Rs, gamma_in):
-        """Computes the density at 3d radius r given lens model parameterization. The
-        integral in the LOS projection of this quantity results in the convergence
+        """Computes the density at 3d radius r given lens model parameterization.
+
+        The integral in the LOS projection of this quantity results in the convergence
         quantity.
 
         :param R: radius of interest
@@ -308,8 +309,6 @@ class GNFW(LensProfileBase):
         :type x: float
         :param gamma_in: inner slope
         :type gamma_in: float
-        :param steps: number of steps
-        :type steps: int
         :return: integral
         :rtype: float
         """
@@ -335,7 +334,7 @@ class GNFW(LensProfileBase):
         return integral
 
     def _quad_integrate(self, func, x, gamma_in):
-        """Integrate a function using the trapezoid rule.
+        """Integrate a function using scipy.integrate.quad.
 
         :param func: function to integrate
         :type func: function
@@ -343,8 +342,6 @@ class GNFW(LensProfileBase):
         :type x: float
         :param gamma_in: inner slope
         :type gamma_in: float
-        :param steps: number of steps
-        :type steps: int
         :return: integral
         :rtype: float
         """
@@ -542,14 +539,12 @@ class GNFW(LensProfileBase):
 
     @staticmethod
     def rho0_to_kappa_s(rho0, Rs):
-        """Convenience function to compute rho0 from alpha_Rs.
+        """Convenience function to compute kappa_s from rho0.
 
         :param rho0: density normalization (characteristic density)
         :type rho0: float
         :param Rs: scale radius
         :type Rs: float
-        :param gamma_in: inner slope
-        :type gamma_in: float
         :return: kappa_s
         :rtype: float
         """
@@ -557,15 +552,14 @@ class GNFW(LensProfileBase):
 
     @staticmethod
     def kappa_s_to_rho0(kappa_s, Rs):
-        """Convenience function to compute rho0 from kappa_s. The returned rho_0 is
-        normalized with $\\Sigma_{\\rm crit}$.
+        """Convenience function to compute rho0 from kappa_s.
+
+        The returned rho_0 is normalized with $\\Sigma_{\\rm crit}$.
 
         :param kappa_s: convergence at `Rs`
         :type kappa_s: float
         :param Rs: scale radius
         :type Rs: float
-        :param gamma_in: inner slope
-        :type gamma_in: float
         :return: rho0
         :rtype: float
         """
